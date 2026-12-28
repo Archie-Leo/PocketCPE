@@ -1,0 +1,150 @@
+{
+  "width": 1600,
+  "height": 720,
+  "assets": [
+    {
+      "id": "L01",
+      "name": "印度·慕纳茶田",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L01.webp"
+    },
+    {
+      "id": "L02",
+      "name": "中国·大理洱海",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L02.webp"
+    },
+    {
+      "id": "L03",
+      "name": "冰岛·教会山瀑布",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L03.webp"
+    },
+    {
+      "id": "L04",
+      "name": "美国·优胜美地",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L04.webp"
+    },
+    {
+      "id": "L05",
+      "name": "斯洛文尼亚·布莱德湖",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L05.webp"
+    },
+    {
+      "id": "L06",
+      "name": "新西兰·特卡波湖",
+      "style": "dawn",
+      "path": "backgrounds/dawn/L06.webp"
+    },
+    {
+      "id": "L07",
+      "name": "日本·富士山与樱花",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L07.webp"
+    },
+    {
+      "id": "L08",
+      "name": "中国·玉龙雪山",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L08.webp"
+    },
+    {
+      "id": "L09",
+      "name": "挪威·雷讷",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L09.webp"
+    },
+    {
+      "id": "L10",
+      "name": "加拿大·梦莲湖",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L10.webp"
+    },
+    {
+      "id": "L11",
+      "name": "意大利·五渔村日落",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L11.webp"
+    },
+    {
+      "id": "L12",
+      "name": "印度·慕纳山城",
+      "style": "elegant",
+      "path": "backgrounds/elegant/L12.webp"
+    },
+    {
+      "id": "P01",
+      "name": "地球",
+      "style": "horizon",
+      "path": "backgrounds/horizon/P01.webp"
+    },
+    {
+      "id": "P02",
+      "name": "月球",
+      "style": "horizon",
+      "path": "backgrounds/horizon/P02.webp"
+    },
+    {
+      "id": "P03",
+      "name": "火星",
+      "style": "horizon",
+      "path": "backgrounds/horizon/P03.webp"
+    },
+    {
+      "id": "P04",
+      "name": "水星",
+      "style": "horizon",
+      "path": "backgrounds/horizon/P04.webp"
+    },
+    {
+      "id": "P05",
+      "name": "土星",
+      "style": "classic",
+      "path": "backgrounds/classic/P05.webp"
+    },
+    {
+      "id": "P06",
+      "name": "木星",
+      "style": "classic",
+      "path": "backgrounds/classic/P06.webp"
+    },
+    {
+      "id": "P07",
+      "name": "金星",
+      "style": "classic",
+      "path": "backgrounds/classic/P07.webp"
+    },
+    {
+      "id": "P08",
+      "name": "木卫一",
+      "style": "classic",
+      "path": "backgrounds/classic/P08.webp"
+    },
+    {
+      "id": "P09",
+      "name": "海王星",
+      "style": "minimal",
+      "path": "backgrounds/minimal/P09.webp"
+    },
+    {
+      "id": "P10",
+      "name": "天王星",
+      "style": "minimal",
+      "path": "backgrounds/minimal/P10.webp"
+    },
+    {
+      "id": "P11",
+      "name": "木卫二",
+      "style": "minimal",
+      "path": "backgrounds/minimal/P11.webp"
+    },
+    {
+      "id": "P12",
+      "name": "木卫三",
+      "style": "minimal",
+      "path": "backgrounds/minimal/P12.webp"
+    }
+  ]
+}

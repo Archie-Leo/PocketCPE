@@ -1,0 +1,15 @@
+﻿{
+  "name": "pocketcpe-p6-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PocketCPE P6.0 Web 后台视口截图与交互回归（本地 playwright-core，使用本机 Chrome，不下载浏览器）",
+  "type": "module",
+  "scripts": {
+    "test:ui": "node test-ui.mjs",
+    "test:p72": "node test-p72-charge.mjs",
+    "capture": "node capture-screens.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

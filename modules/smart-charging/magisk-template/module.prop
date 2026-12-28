@@ -1,0 +1,6 @@
+id=pocketcpe-charge
+name=PocketCPE P7.3 Smart Charging Helper
+version=v7.3
+versionCode=70300
+author=PocketCPE
+description=可选的特权充电服务：仅支持 PocketCPE 智能充电保护（dandelion + SGM41513 + 4.19.127 current_cmd）；默认不改变原厂充电策略。

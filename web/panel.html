@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PocketCPE">
+<meta name="format-detection" content="telephone=no">
+<title>PocketCPE</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/app-icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/p6.css">
+</head>
+<body>
+<!-- 本地线性矢量图标库（无外部字体/CDN） -->
+<svg class="sprite" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.6 12 3l9 7.6"/><path d="M5.2 9.4V21h13.6V9.4"/><path d="M9.4 21v-6.2h5.2V21"/></symbol>
+ <symbol id="i-family" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3z"/></symbol>
+ <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.36.7.6 1 .3.3.7.4 1.1.4H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6z"/></symbol>
+ <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="i-hotspot" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"/></symbol>
+ <symbol id="i-cpe" viewBox="0 0 24 24"><path d="M12 20v-5"/><circle cx="12" cy="12.5" r="1.6"/><path d="M8.5 9a5 5 0 0 1 7 0"/><path d="M5.5 6a9 9 0 0 1 13 0"/><path d="M9 20h6"/></symbol>
+ <symbol id="i-net" viewBox="0 0 24 24"><path d="M4 20v-3M8 20v-6M12 20V10M16 20V7M20 20V4"/></symbol>
+ <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9a13 13 0 0 1 17 0"/><path d="M6.5 12.5a8.5 8.5 0 0 1 11 0"/><path d="M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19" r=".9" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="3"/><path d="M21.5 10v4"/><rect x="6" y="10" width="6" height="4" rx="1" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></symbol>
+ <symbol id="i-plan" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+ <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.6 1.7A3.3 3.3 0 0 0 7 18z"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z"/></symbol>
+ <symbol id="i-remote" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></symbol>
+ <symbol id="i-logs" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+ <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+ <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9.5V6a3 3 0 0 0-5.6-1.5"/><path d="M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.4 2.3M12 18v3M8 21h8M4 4l16 16"/></symbol>
+ <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1z"/></symbol>
+ <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M21 15v6h-6"/></symbol>
+ <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.5 6h4.5l1.5 2h3a1 1 0 0 1 1 1v8M17 18H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h1.5"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M9.2 14.2a3.2 3.2 0 0 1 5.4-1.6"/><path d="M14.8 9.8a3.2 3.2 0 0 1 0 5.6"/><path d="M14.6 12.6v1.8h-1.8M9.4 11.4V9.6h1.8"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+ <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+ <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 8.2A7.5 7.5 0 0 1 19.6 12M17.9 15.8A7.5 7.5 0 0 1 4.4 12"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.4 3.2 7.7 7.5 9 4.3-1.3 7.5-4.6 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<div id="app">
+ <!-- ================= 首页 ================= -->
+ <section class="page" id="page-home" data-tab="home">
+  <header class="hero-head">
+   <h1 class="large-title" id="homeTitle">PocketCPE</h1>
+   <div class="status-line"><span class="dot dot-green" id="homeOnlineDot"></span><span id="homeStatusText">在线 · 正在读取网络</span></div>
+  </header>
+
+  <div class="card hero-card">
+   <div class="hero-left">
+    <div class="card-label">本月剩余</div>
+    <div class="hero-number"><span id="homeRemain">—</span><span class="hero-unit">GB</span></div>
+    <div class="hero-sub" id="homeUsedPlan">未设置套餐</div>
+   </div>
+   <div class="ring-wrap" id="homeRingWrap">
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+     <circle class="ring-track" cx="60" cy="60" r="50"/>
+     <circle class="ring-value" id="homeRingFg" cx="60" cy="60" r="50"/>
+    </svg>
+    <div class="ring-center">
+     <div class="ring-pct"><span id="homeRemainPct">—</span><small>%</small></div>
+     <div class="ring-caption" id="homeRingCaption">剩余</div>
+    </div>
+   </div>
+  </div>
+
+  <div class="two-col">
+   <div class="card stat-card">
+    <div class="card-label">今日流量</div>
+    <div class="stat-value"><span id="homeToday">—</span><span class="stat-unit">GB</span></div>
+   </div>
+   <div class="card stat-card">
+    <div class="card-label">电池</div>
+    <div class="stat-value"><span id="homeBat">—</span><span class="stat-sep">·</span><span id="homeTemp">—</span></div>
+    <div class="hero-sub" id="homePower">—</div>
+   </div>
+  </div>
+
+  <div class="group">
+   <div class="row">
+    <span class="row-icon"><svg class="ic"><use href="#i-hotspot"/></svg></span>
+    <span class="row-title">个人热点</span>
+    <button class="switch" id="swHotspot" role="switch" aria-label="个人热点" aria-checked="false"><span></span></button>
+   </div>
+   <div class="row">
+    <span class="row-icon"><svg class="ic"><use href="#i-cpe"/></svg></span>
+    <span class="row-title">CPE 模式</span>
+    <button class="switch" id="swCpe" role="switch" aria-label="CPE 模式" aria-checked="false"><span></span></button>
+   </div>
+   <button class="row link" id="rowNetwork">
+    <span class="row-icon"><svg class="ic"><use href="#i-net"/></svg></span>
+    <span class="row-title">网络状态</span>
+    <span class="row-value" id="homeNetSummary">—</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+  </div>
+ </section>
+
+ <!-- ================= 网络状态 / 网络与热点（二级） ================= -->
+ <section class="page subpage" id="page-network" data-tab="home">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title" id="page-network-title">网络状态</h1>
+  <div class="group">
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-hotspot"/></svg></span><span class="row-title">热点状态</span><span class="row-value" id="netHotspot">—</span></div>
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-net"/></svg></span><span class="row-title">移动网络</span><span class="row-value" id="netMobile">—</span></div>
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-wifi"/></svg></span><span class="row-title">互联网</span><span class="row-value" id="netInternet">—</span></div>
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-remote"/></svg></span><span class="row-title">Tailscale</span><span class="row-value" id="netTailscale">—</span></div>
+  </div>
+  <div class="group">
+   <div class="row"><span class="row-title">实时下载</span><span class="row-value" id="netDown">—</span></div>
+   <div class="row"><span class="row-title">实时上传</span><span class="row-value" id="netUp">—</span></div>
+   <div class="row" id="netClientsRow"><span class="row-title">已连接设备</span><span class="row-value" id="netClients">—</span></div>
+   <div class="row"><span class="row-title">运行时间</span><span class="row-value" id="netUptime">—</span></div>
+  </div>
+  <button class="action-btn wide" id="netRestoreBtn">检查并恢复热点</button>
+  <div class="action-note" id="netMsg"></div>
+ </section>
+
+ <!-- ================= 家庭 ================= -->
+ <section class="page" id="page-family" data-tab="family">
+  <header class="hero-head">
+   <h1 class="large-title">家庭</h1>
+   <div class="status-line"><span class="dot dot-green" id="familyDot"></span><span id="icFamilySub">客厅 · 待机</span></div>
+  </header>
+  <span id="icState" class="sr-only">未连接</span>
+
+  <div class="video-shell">
+   <div class="video-card" id="videoCard">
+    <video id="remoteVideo" autoplay playsinline webkit-playsinline></video>
+    <div class="video-placeholder" id="icPlaceholder">
+     <div class="placeholder-icon"><svg class="ic"><use href="#i-camera"/></svg></div>
+     <div class="placeholder-title">客厅摄像头</div>
+     <div class="placeholder-sub">未建立会话</div>
+     <div class="entry-row" id="icEntryRow">
+      <button class="entry-btn primary" data-ic-start="view">实时查看</button>
+      <button class="entry-btn" data-ic-start="video">视频通话</button>
+      <button class="entry-btn" data-ic-start="voice">纯语音</button>
+     </div>
+    </div>
+    <div class="video-top">
+     <span class="live-badge" id="icLive" hidden><i></i>LIVE</span>
+     <div class="video-actions">
+      <button class="glass-btn" id="icVideoBtn" hidden aria-label="关闭视频"><svg class="ic"><use href="#i-camera"/></svg></button>
+      <button class="glass-btn" id="icFullscreenBtn" aria-label="全屏"><svg class="ic"><use href="#i-expand"/></svg></button>
+     </div>
+    </div>
+    <div class="video-overlay" id="icStateOverlay" hidden></div>
+    <button class="play-overlay-btn" id="icPlayBtn" hidden onclick="icManualPlay()">开启声音/播放</button>
+    <!-- iPhone 本地预览悬浮小窗：P6.2 仅 VIDEO 且用户主动开启摄像头后显示；可拖动/吸附/点击交换主副画面 -->
+    <div class="local-preview" id="localPreviewWrap" hidden><video id="localPreview" autoplay playsinline webkit-playsinline muted></video></div>
+   </div>
+   <div class="conn-banner" id="icConnBanner"></div>
+   <div class="hint-banner" id="icBanner"></div>
+  </div>
+
+  <div class="group single">
+   <button class="row link" id="icQualityRow">
+    <span class="row-title">画质</span>
+    <span class="row-value" id="icQualityRowVal">自动</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+  </div>
+  <select id="icQualitySel" hidden aria-hidden="true">
+   <option value="auto">自动</option><option value="1">流畅</option><option value="2">标清</option><option value="3">清晰</option><option value="4">高清</option>
+  </select>
+
+  <div class="call-controls" id="icCallControls" hidden>
+   <div class="call-item" id="icWrapSound">
+    <button class="call-btn" id="icSoundBtn" aria-label="声音">
+     <svg class="ic ic-on"><use href="#i-speaker"/></svg>
+     <svg class="ic ic-off"><use href="#i-speaker-off"/></svg>
+    </button>
+    <span>声音</span>
+   </div>
+   <div class="call-item" id="icWrapMic">
+    <button class="call-btn" id="icMicBtn" aria-label="麦克风">
+     <svg class="ic ic-on"><use href="#i-mic"/></svg>
+     <svg class="ic ic-off"><use href="#i-mic-off"/></svg>
+    </button>
+    <span>麦克风</span>
+   </div>
+   <div class="call-item" id="icWrapCam">
+    <button class="call-btn" id="icCameraBtn" aria-label="开启摄像头">
+     <svg class="ic ic-on"><use href="#i-camera"/></svg>
+     <svg class="ic ic-off"><use href="#i-camera-off"/></svg>
+    </button>
+    <span>摄像头</span>
+   </div>
+   <div class="call-item" id="icWrapFlip">
+    <button class="call-btn" id="icFlipBtn" aria-label="翻转摄像头">
+     <svg class="ic"><use href="#i-flip"/></svg>
+    </button>
+    <span>翻转</span>
+   </div>
+   <div class="call-item">
+    <button class="call-btn hangup" id="icHangupBtn" aria-label="挂断">
+     <svg class="ic"><use href="#i-hangup"/></svg>
+    </button>
+    <span>挂断</span>
+   </div>
+  </div>
+
+  <div class="group single mt">
+   <button class="row link" id="rowFamilyDetails">
+    <span class="row-title">连接详情</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+  </div>
+ </section>
+
+ <!-- ================= 连接详情（二级） ================= -->
+ <section class="page subpage" id="page-family-details" data-tab="family">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">连接详情</h1>
+  <div class="group">
+   <div class="row"><span class="row-title">网络质量</span><span class="row-value" id="fdQuality">—</span></div>
+   <div class="row"><span class="row-title">RTT</span><span class="row-value" id="fdRtt">—</span></div>
+   <div class="row"><span class="row-title">码率</span><span class="row-value" id="fdBitrate">—</span></div>
+   <div class="row"><span class="row-title">FPS</span><span class="row-value" id="fdFps">—</span></div>
+   <div class="row"><span class="row-title">分辨率</span><span class="row-value" id="fdRes">—</span></div>
+   <div class="row"><span class="row-title">首帧时间</span><span class="row-value" id="fdFirst">—</span></div>
+   <div class="row"><span class="row-title">丢包率</span><span class="row-value" id="fdLoss">—</span></div>
+   <div class="row"><span class="row-title">编解码器</span><span class="row-value" id="fdCodec">—</span></div>
+  </div>
+  <div class="group">
+   <div class="row"><span class="row-title">质量状态</span><span class="row-value" id="icQuality">—</span></div>
+   <div class="detail-note" id="icQualityNow">尚未建立会话</div>
+   <div class="detail-note warn" id="icNetBanner"></div>
+  </div>
+  <details class="diag-box">
+   <summary>媒体链路诊断</summary>
+   <pre id="icChain">—</pre>
+   <button class="action-btn small" id="icCopyBtn" type="button">复制脱敏诊断报告</button>
+   <span id="icCopyNote" class="action-note inline"></span>
+  </details>
+  <details class="diag-box">
+   <summary>技术指标</summary>
+   <pre id="icStats">—</pre>
+  </details>
+  <details class="diag-box">
+   <summary>浏览器 ICE 诊断</summary>
+   <pre id="icDiag">—</pre>
+  </details>
+ </section>
+
+ <!-- ================= 设置 ================= -->
+ <section class="page" id="page-settings" data-tab="settings">
+  <header class="hero-head"><h1 class="large-title">设置</h1></header>
+  <button class="card device-card" id="rowDevice">
+   <span class="device-icon"><svg class="ic"><use href="#i-phone"/></svg></span>
+   <span class="device-info">
+    <span class="device-name" id="setDeviceName">PocketCPE</span>
+    <span class="device-sub" id="setUptime">已运行 —</span>
+   </span>
+   <svg class="chev"><use href="#i-chev-r"/></svg>
+  </button>
+
+  <div class="section-label">常用设置</div>
+  <div class="group">
+   <button class="row link" id="rowSetNetwork">
+    <span class="row-icon"><svg class="ic"><use href="#i-wifi"/></svg></span>
+    <span class="row-title">网络与热点</span>
+    <span class="row-value" id="setNetVal"></span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetPlan">
+    <span class="row-icon"><svg class="ic"><use href="#i-plan"/></svg></span>
+    <span class="row-title">流量套餐</span>
+    <span class="row-value" id="setPlanVal">未设置</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetDisplay">
+    <span class="row-icon"><svg class="ic"><use href="#i-sun"/></svg></span>
+    <span class="row-title">显示与亮度</span>
+    <span class="row-value" id="setDisplayVal"></span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetCharge">
+    <span class="row-icon"><svg class="ic"><use href="#i-battery"/></svg></span>
+    <span class="row-title">电池与充电</span>
+    <span class="row-value" id="setChargeVal">—</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetWeather">
+    <span class="row-icon"><svg class="ic"><use href="#i-cloud"/></svg></span>
+    <span class="row-title">天气</span>
+    <span class="row-value" id="setWeatherVal">—</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+  </div>
+
+  <div class="section-label">系统</div>
+  <div class="group">
+   <button class="row link" id="rowSetRemote">
+    <span class="row-icon"><svg class="ic"><use href="#i-remote"/></svg></span>
+    <span class="row-title">远程连接</span>
+    <span class="row-value" id="setRemoteVal">—</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetLogs">
+    <span class="row-icon"><svg class="ic"><use href="#i-logs"/></svg></span>
+    <span class="row-title">日志与诊断</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+   <button class="row link" id="rowSetAbout">
+    <span class="row-icon"><svg class="ic"><use href="#i-info"/></svg></span>
+    <span class="row-title">关于 PocketCPE</span>
+    <span class="row-value">P6.0</span>
+    <svg class="chev"><use href="#i-chev-r"/></svg>
+   </button>
+  </div>
+ </section>
+
+ <!-- ================= 设备详情（二级） ================= -->
+ <section class="page subpage" id="page-device" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">设备</h1>
+  <div class="group">
+   <div class="row"><span class="row-title">设备名称</span><span class="row-value" id="devName">PocketCPE</span></div>
+   <div class="row"><span class="row-title">型号</span><span class="row-value" id="devModel">—</span></div>
+   <div class="row"><span class="row-title">运行时间</span><span class="row-value" id="devUptime">—</span></div>
+  </div>
+  <div class="group">
+   <div class="row"><span class="row-title">电池电量</span><span class="row-value" id="devBat">—</span></div>
+   <div class="row"><span class="row-title">电池温度</span><span class="row-value" id="devTemp">—</span></div>
+   <div class="row"><span class="row-title">供电状态</span><span class="row-value" id="devPower">—</span></div>
+   <div class="row"><span class="row-title">充电状态</span><span class="row-value" id="devCharging">—</span></div>
+  </div>
+  <div class="detail-note pad">电池与供电信息来自系统真实状态；本应用仅做软件熄屏与窗口亮度控制，不修改充电驱动、温控或内核。</div>
+ </section>
+
+ <!-- ================= 流量套餐（二级） ================= -->
+ <section class="page subpage" id="page-plan" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">流量套餐</h1>
+  <div class="group">
+   <div class="row"><span class="row-title">本周期已用</span><span class="row-value" id="planUsed">—</span></div>
+   <div class="row"><span class="row-title">本周期剩余</span><span class="row-value" id="planRemain">—</span></div>
+   <div class="row"><span class="row-title">已用比例</span><span class="row-value" id="planPercent">—</span></div>
+   <div class="row"><span class="row-title">流量预警</span><span class="row-value" id="planAlert">—</span></div>
+  </div>
+  <div class="form-card">
+   <label class="field-label" for="planGbInput">套餐总额度（GB）</label>
+   <input class="ios-input" id="planGbInput" type="number" inputmode="decimal" min="0" step="0.1" placeholder="例如 40">
+   <label class="field-label" for="planDateInput">周期起始日期</label>
+   <input class="ios-input" id="planDateInput" type="date">
+   <button class="action-btn wide primary" id="planSaveBtn">保存设置</button>
+   <div class="action-note" id="planMsg">1 GB = 10⁹ 字节，系统估算，以运营商账单为准。清空两项并保存可取消套餐。</div>
+  </div>
+ </section>
+
+ <!-- ================= 显示与亮度（二级） ================= -->
+ <section class="page subpage" id="page-display" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">显示与亮度</h1>
+
+  <div class="group single">
+   <div class="row">
+    <span class="row-title">壁纸模式</span>
+    <button class="switch" id="swWallpaper" role="switch" aria-label="壁纸模式" aria-checked="false"><span></span></button>
+   </div>
+  </div>
+  <div class="action-note pad-x" id="wpModeNote"></div>
+
+  <div class="section-label">亮屏策略</div>
+  <div class="segmented" id="segAlwaysOn" role="radiogroup" aria-label="亮屏策略">
+   <button class="seg-item active" data-policy="default">默认</button>
+   <button class="seg-item" data-policy="always">始终常亮</button>
+  </div>
+
+  <div class="group mt">
+   <div class="row">
+    <span class="row-icon"><svg class="ic"><use href="#i-moon"/></svg></span>
+    <span class="row-title">夜间自动软熄屏</span>
+    <button class="switch" id="swNightAuto" role="switch" aria-label="夜间自动软熄屏" aria-checked="false"><span></span></button>
+   </div>
+   <div class="row static-row">
+    <span class="row-title">每天</span>
+    <span class="row-value">00:00 – 06:00</span>
+   </div>
+  </div>
+  <div class="action-note pad-x">轻点屏幕唤醒，15 秒后重新黑屏。</div>
+
+  <div class="card brightness-card">
+   <div class="slider-head"><span>日间亮度</span><span id="dayBVal">60%</span></div>
+   <input class="ios-slider" id="daySlider" type="range" min="0" max="100" step="1" value="60" aria-label="日间亮度">
+   <div class="slider-head second"><span>夜间亮度</span><span id="nightBVal">12%</span></div>
+   <input class="ios-slider" id="nightSlider" type="range" min="0" max="100" step="1" value="12" aria-label="夜间亮度">
+  </div>
+  <div class="action-note pad-x" id="displayNote"></div>
+ </section>
+
+ <!-- ================= 电池与充电（二级） ================= -->
+ <section class="page subpage" id="page-charge" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">电池与充电</h1>
+
+  <div class="section-label">电池状态</div>
+  <div class="group">
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-battery"/></svg></span><span class="row-title">当前电量</span><span class="row-value" id="chargeLevel">—</span></div>
+   <div class="row"><span class="row-title">电池温度</span><span class="row-value" id="chargeTemp">—</span></div>
+   <div class="row"><span class="row-title">实时电池净电流</span><span class="row-value" id="chargeCurrent">—</span></div>
+   <div class="row"><span class="row-title">电池电压</span><span class="row-value" id="chargeVoltage">—</span></div>
+   <div class="row"><span class="row-title">外部电源连接状态</span><span class="row-value" id="chargeExternal">—</span></div>
+   <div class="row"><span class="row-title">当前充电状态</span><span class="row-value" id="chargeStatus">—</span></div>
+  </div>
+
+  <div class="section-label">智能充电保护</div>
+  <div class="group">
+   <div class="row">
+    <span class="row-icon"><svg class="ic"><use href="#i-shield"/></svg></span>
+    <span class="row-title">智能充电保护</span>
+    <button class="switch" id="swCharge" role="switch" aria-label="智能充电保护" aria-checked="false"><span></span></button>
+   </div>
+   <div class="row static-row"><span class="row-title">充电上限</span><span class="row-value">80%</span></div>
+   <div class="row static-row"><span class="row-title">恢复充电</span><span class="row-value">60%</span></div>
+   <div class="row"><span class="row-title">当前控制状态</span><span class="row-value" id="chargeStatusLabel">—</span></div>
+  </div>
+  <div class="action-note pad-x" id="chargeConfigNote">仅在 CPE 模式（含自动进入 CPE 的壁纸模式）下生效；普通模式及退出 CPE 后使用原厂充电策略。</div>
+
+  <div class="section-label">控制状态</div>
+  <div class="group">
+   <div class="row"><span class="row-title">开关配置</span><span class="row-value" id="chargeConfigState">—</span></div>
+   <div class="row"><span class="row-title">实际生效</span><span class="row-value" id="chargeEffectiveState">—</span></div>
+   <div class="row"><span class="row-title">CPE 模式</span><span class="row-value" id="chargeCpeState">—</span></div>
+   <div class="row"><span class="row-title">控制权限</span><span class="row-value" id="chargePermission">—</span></div>
+  </div>
+  <div class="action-note pad-x" id="chargeErrorNote"></div>
+  <div class="detail-note pad">暂停充电仅表示本应用请求停止充电，不等同于物理旁路；外部供电能力不足时电池仍可能补电。控制异常或权限丢失时自动恢复原厂充电管理。</div>
+ </section>
+
+ <!-- ================= 天气（二级） ================= -->
+ <section class="page subpage" id="page-weather" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">天气</h1>
+  <div class="segmented" id="wpModeSeg" role="radiogroup" aria-label="天气定位方式">
+   <button class="seg-item" data-wp-mode="auto">自动定位</button>
+   <button class="seg-item" data-wp-mode="manual">手动城市</button>
+  </div>
+
+  <div id="wpAutoPanel">
+   <div class="group mt">
+    <div class="row"><span class="row-title">当前地区</span><span class="row-value" id="wpAutoPlace">—</span></div>
+    <div class="row"><span class="row-title">定位来源</span><span class="row-value" id="wpAutoSource">—</span></div>
+    <div class="row"><span class="row-title">最近定位</span><span class="row-value" id="wpAutoAt">—</span></div>
+    <div class="row"><span class="row-title">最近天气更新</span><span class="row-value" id="wpWeatherAt">—</span></div>
+    <div class="row"><span class="row-title">当前天气</span><span class="row-value" id="wpCurrentWeather">—</span></div>
+    <div class="row"><span class="row-title">状态</span><span class="row-value" id="wpStatus">—</span></div>
+   </div>
+   <div class="btn-row">
+    <button class="action-btn primary" id="wpRelocateBtn"><svg class="ic"><use href="#i-locate"/></svg>重新定位</button>
+    <button class="action-btn" id="wpRefreshWeatherBtn"><svg class="ic"><use href="#i-refresh"/></svg>刷新天气</button>
+   </div>
+   <div class="action-note pad-x" id="wpActionNote"></div>
+  </div>
+
+  <div id="wpManualPanel" hidden>
+   <div class="group mt">
+    <div class="row"><span class="row-title">当前手动城市</span><span class="row-value" id="wpManualPlace">未设置</span></div>
+   </div>
+   <div class="search-row">
+    <input class="ios-input" id="wpSearch" placeholder="中文城市，如 北京 / 佛山" maxlength="40" autocomplete="off">
+    <button class="action-btn primary compact" id="wpSearchBtn"><svg class="ic"><use href="#i-search"/></svg></button>
+   </div>
+   <div class="result-list" id="wpSearchResults"></div>
+   <div class="action-note pad-x" id="wpManualNote">手动指定后自动定位不会覆盖用户设置；可随时切回自动定位。</div>
+  </div>
+  <div id="wpCommonActions" class="group" hidden>
+   <div class="row"><span class="row-title">当前天气</span><span class="row-value" id="wpCurrentWeather2">—</span></div>
+   <div class="row"><span class="row-title">最近天气更新</span><span class="row-value" id="wpWeatherAt2">—</span></div>
+   <div class="row"><span class="row-title">状态</span><span class="row-value" id="wpStatus2">—</span></div>
+  </div>
+  <button class="action-btn wide" id="wpRefreshWeatherBtn2" hidden><svg class="ic"><use href="#i-refresh"/></svg>刷新天气</button>
+  <div class="detail-note pad">自动定位仅在红米本机前台、仅粗略位置、单次获取；优先 Android 原生 LocationManager，失败时回退红米本机网络出口 IP 粗略定位。不会使用访问者 iPhone 的位置；每 24 小时前台尝试重定位，天气每 30 分钟刷新，失败自动退避，无有效位置或数据时显示“天气暂缺”。</div>
+ </section>
+
+ <!-- ================= 远程连接（二级） ================= -->
+ <section class="page subpage" id="page-remote" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">远程连接</h1>
+  <div class="group">
+   <div class="row"><span class="row-icon"><svg class="ic"><use href="#i-remote"/></svg></span><span class="row-title">Tailscale</span><span class="row-value" id="remoteTailscale">—</span></div>
+   <div class="row"><span class="row-title">HTTPS 管理页</span><span class="row-value" id="remoteHttps">—</span></div>
+   <div class="row"><span class="row-title">管理地址</span><span class="row-value" id="remoteHost">—</span></div>
+   <div class="row"><span class="row-title">热点守护</span><span class="row-value" id="remoteGuard">—</span></div>
+  </div>
+  <div class="detail-note pad">管理页仅监听 Tailscale 虚拟内网地址，不监听 0.0.0.0、不开放公网端口；所有控制请求均校验 Host、Origin 与 X-CPE-Action。</div>
+ </section>
+
+ <!-- ================= 日志与诊断（二级） ================= -->
+ <section class="page subpage" id="page-logs" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">日志与诊断</h1>
+  <div class="btn-row">
+   <button class="action-btn" id="logsRefreshBtn"><svg class="ic"><use href="#i-refresh"/></svg>刷新日志</button>
+   <a class="action-btn" href="/diagnostics"><svg class="ic"><use href="#i-logs"/></svg>导出诊断</a>
+  </div>
+  <pre class="log-box" id="logs">点击刷新日志</pre>
+ </section>
+
+ <!-- ================= 关于（二级） ================= -->
+ <section class="page subpage" id="page-about" data-tab="settings">
+  <div class="subnav"><button class="back-btn" data-back aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button></div>
+  <h1 class="large-title sub-title">关于 PocketCPE</h1>
+  <div class="group">
+   <div class="row"><span class="row-title">版本</span><span class="row-value">P7.3（versionCode 15）</span></div>
+   <div class="row"><span class="row-title">设备</span><span class="row-value">PocketCPE · LineageOS 20 / Android 13</span></div>
+   <div class="row"><span class="row-title">红米端声音</span><span class="row-value">所有模式强制禁音</span></div>
+   <div class="row"><span class="row-title">物理熄屏</span><span class="row-value">不支持 · 软件黑屏</span></div>
+  </div>
+  <div class="detail-note pad">本阶段保留实时查看（视频 + 红米现场声音）、视频对讲、纯语音与本地静音；iPhone 摄像头预览、翻转镜头及双向视频仅预留能力模型与组件结构，当前未启用。不提供录音、录像与回放。</div>
+ </section>
+</div>
+
+<!-- 底部悬浮 Dock（三个一级入口） -->
+<nav class="dock" id="dock" aria-label="主导航">
+ <span class="dock-indicator" id="dockIndicator"></span>
+ <button class="dock-item active" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span>首页</span></button>
+ <button class="dock-item" data-tab="family"><svg class="ic"><use href="#i-family"/></svg><span>家庭</span></button>
+ <button class="dock-item" data-tab="settings"><svg class="ic"><use href="#i-settings"/></svg><span>设置</span></button>
+</nav>
+
+<!-- 自定义底部选择/确认面板 -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="sheet" hidden></div>
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+ <div class="modal" id="modal">
+  <div class="modal-title" id="modalTitle"></div>
+  <div class="modal-text" id="modalText"></div>
+  <div class="modal-actions">
+   <button class="modal-btn" id="modalCancel">取消</button>
+   <button class="modal-btn danger" id="modalOk">确认</button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/p6-media.js"></script>
+<script src="/p6.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+title = "PocketCPE gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pocketcpe-personal-duckdns"
+description = "Personal DuckDNS hostname should not be committed"
+regex = '''pocketcpe9a\.duckdns\.org'''
+
+[[rules]]
+id = "pocketcpe-personal-win-path"
+description = "Personal Windows user or legacy repo path"
+regex = '''[A-Za-z]:\\(?:Users\\[^\\\s"']+|Redmi9A-CPE)'''
+
+[[rules]]
+id = "pocketcpe-excluded-newyear-asset"
+description = "Personal New Year theme asset must stay out of public repo"
+regex = '''backgrounds/newyear/|NY01\.webp'''
+
+[allowlist]
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^scripts/scan-secrets\.py$''',
+  '''^docs/''',
+]

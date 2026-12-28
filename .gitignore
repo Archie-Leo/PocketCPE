@@ -1,0 +1,47 @@
+# Build outputs & caches
+build/
+out/
+classes/
+.deps/
+*.apk
+*.aab
+*.dex
+*.jar
+*.aar
+*.idsig
+*.class
+__pycache__/
+node_modules/
+
+# Secrets, signing keys & certificates (NEVER commit!)
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.crt
+*.csr
+pass.local
+*.token
+*.env
+.env.*
+local.properties
+p7_charge.xml
+
+# Personal / device backups & raw logs
+*.log
+*.pcap
+verify/
+backup/
+backups/
+screenshots/
+exports/
+platform-tools/
+sdk/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
