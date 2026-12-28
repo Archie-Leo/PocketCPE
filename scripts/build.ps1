@@ -108,7 +108,7 @@ $zipalign = Join-Path $BuildToolsDir 'zipalign.exe'
 $apksigner = Join-Path $BuildToolsDir 'lib/apksigner.jar'
 
 $unsigned = Join-Path $build 'unsigned.apk'
-Invoke-Checked $aapt @('package', '-A', $stagedAssets, '-f', '-M', (Join-Path $root 'app/AndroidManifest.xml'), '-I', $SdkJar, '-F', $unsigned)
+Invoke-Checked $aapt @('package', '-A', $stagedAssets, '-S', (Join-Path $root 'app/res'), '-f', '-M', (Join-Path $root 'app/AndroidManifest.xml'), '-I', $SdkJar, '-F', $unsigned)
 Copy-Item (Join-Path $build 'classes.dex') (Join-Path $apkWork 'classes.dex') -Force
 Push-Location $apkWork
 try {

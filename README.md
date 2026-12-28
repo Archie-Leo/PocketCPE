@@ -1,78 +1,83 @@
-# PocketCPE
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/logo.svg">
+    <img alt="PocketCPE" src="assets/branding/logo.svg" width="380">
+  </picture>
 
-> 规划首发版本：`v0.1.0-beta`（**P8.1～P8.3 开源候选工程**，尚未正式发布）
+  <p><strong>Turn your spare Android phone into a smart, remotely managed CPE.</strong></p>
 
-将闲置安卓手机改造成集 **移动网络共享、远程管理、智能桌面显示、家庭音视频通信及可选电池保护** 于一体的家庭网络终端。
+  <p>
+    <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
+  </p>
 
-## 项目状态与许可说明
+  <p>
+    <img alt="Planned version" src="https://img.shields.io/badge/version-v0.1.0--beta-0281FD">
+    <img alt="Proposed source license" src="https://img.shields.io/badge/license-Apache--2.0%20(source)-blue">
+    <img alt="Platform" src="https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84">
+    <img alt="Root" src="https://img.shields.io/badge/root-not%20required%20(core)-lightgrey">
+  </p>
+</div>
 
-- **当前阶段**：开源前工程整理与安全/版权审计候选版（`D:\PocketCPE`）。
-- **拟采用许可证**：Apache-2.0（待许可证兼容性确认并由项目所有者最终决定，见 [`LICENSE.PROPOSED`](LICENSE.PROPOSED) 与 [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md)）。
-- **第三方声明**：见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+<p align="center">
+  <img src="docs/images/overview.png" alt="PocketCPE Overview" width="880">
+</p>
 
-## 功能概览
+---
 
-- **热点守护与 CPE 专用模式**：事件驱动守护、异常关闭恢复、双进程隔离（UI 与 `:core`）。
-- **流量统计、套餐管理与预警**：基于 `UsageStatsManager` 的移动流量统计、套餐进度与 80% 预警。
-- **Tailscale 远程管理与 HTTPS Web 后台**：仅绑定 Tailnet `100.64.0.0/10` 地址、默认不开放公网端口、移动端友好管理界面。
-- **家庭音视频通信**（`:media` 独立进程）：WebRTC 实时查看、双向视频通话、纯语音通话、自适应画质与弱网重连。
-- **StandBy 壁纸模式**：星球/山河双主题（24 张壁纸）、五种排版、30 分钟 Shuffle Bag 轮播、自动天气（Open-Meteo）与农历。
-- **显示与亮度管理**：默认/始终常亮/定时熄屏/按需唤醒、夜间自动软熄屏与亮度滑块。
-- **智能充电保护（实验性、默认关闭）**：独立可选模块 [`modules/smart-charging/`](modules/smart-charging/README.md)，无 Root 可安全降级运行其他功能。
+## Features
 
-## 目录结构
+- **Automatic Hotspot Guard & Boot Recovery** — Keeps mobile hotspot active and automatically recovers on unexpected drops and device reboot.
+- **Dedicated CPE Mode** — Separates always-on router behavior from normal phone usage, cleanly restoring previous settings on exit.
+- **Tailscale-Based Remote Management** — Binds exclusively to private Tailnet addresses (`100.64.0.0/10`) with no public ports exposed.
+- **Mobile-First Web Dashboard** — Clean, dark Apple-inspired interface for checking status, toggling hotspot/CPE mode, and adjusting display settings.
+- **Traffic Usage & Data Plan Management** — Tracks cellular data usage, displays monthly plan progress, and alerts at 80% usage.
+- **Home Intercom (View, Video Call & Voice-Only)** — Isolated WebRTC `:media` process with adaptive bitrate, hardware H.264 priority + VP8 fallback, and weak-network recovery.
+- **StandBy Desktop Display** — Landscape clock, lunar calendar, auto weather (Open-Meteo), and planet/landscape wallpaper themes.
+- **Night Soft-Sleep & Low-Power Display** — Configurable always-on, timed sleep, on-demand wake, and scheduled night soft-sleep window.
+- **Optional Smart Charging Protection (Experimental)** — Disabled by default; 60%–80% hysteresis control with persistent fault lockout and manual reset on supported hardware.
 
-```text
-PocketCPE/
-├── app/                 # Android 应用（core/ 核心与界面 + media/ WebRTC 媒体服务 + assets/）
-├── web/                 # 移动端 Web 管理后台前端（HTML/CSS/JS/PWA manifest）
-├── modules/
-│   └── smart-charging/  # 独立可选的特权充电模块（实验性，默认关闭）
-├── assets/              # 公开品牌资源占位目录
-├── tests/               # 纯 Java / JS 离线单元测试
-├── scripts/             # 构建、测试、敏感信息扫描、APK 审计及配置模板脚本
-├── docs/                # 架构、安全审计、许可证审计、兼容性及 P8 交付报告
-├── .github/workflows/   # CI（秘密扫描 + 离线单元测试）
-├── .gitleaks.toml
-├── .gitignore
-├── README.md
-├── CHANGELOG.md
-├── LICENSE.PROPOSED
-└── THIRD_PARTY_NOTICES.md
-```
+## Showcase
 
-## 快速构建
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/web-dashboard.png" alt="Web Dashboard (Demo)"></td>
+    <td width="50%"><img src="docs/images/standby-mode.png" alt="StandBy Mode (Demo)"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/family-call.png" alt="Home Intercom (Demo)"></td>
+    <td width="50%"><img src="docs/images/smart-charging.png" alt="Smart Charging (Demo)"></td>
+  </tr>
+</table>
 
-依赖环境：
-- **JDK 17+**（推荐 JDK 21，编译目标 `--release 8`）
-- **Android SDK**：`platforms/android-33`（或 34/35）与 `build-tools/34.x+`
-- 设置环境变量 `ANDROID_SDK_ROOT`（或 `ANDROID_HOME`）
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="PocketCPE Architecture" width="900">
+</p>
 
-### Windows (PowerShell)
+## Quick Start
 
-```powershell
-# 开发签名构建（自动在 build/ 下生成临时 debug keystore）
-powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+See the full step-by-step guide in [`docs/QUICK_START.md`](docs/QUICK_START.md) ([简体中文](docs/QUICK_START.zh-CN.md)) and build instructions in [`docs/BUILD.md`](docs/BUILD.md).
 
-# 正式发布签名构建（密钥须由用户自行保管，不入库）
-powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Keystore <path/to/release.p12> -KeystorePassFile <path/to/pass.txt>
-```
+## Important Notes & Scope
 
-### Linux / macOS
+- **No Root Required for Standard Features** — Hotspot guarding, CPE mode, Tailscale dashboard, traffic tracking, StandBy display, and WebRTC calls work without Root.
+- **Smart Charging Is Optional & Experimental** — Requires a compatible device and an optional privileged helper module ([`modules/smart-charging/`](modules/smart-charging/README.md)). It is **disabled by default** and is **not** physical bypass charging.
+- **Primary Tested Device** — Currently validated on **Redmi 9A** (`M2006C3LC` / `dandelion`, LineageOS 20 / Android 13). Other Android devices have not yet completed full compatibility verification.
+- **Long-Term Magisk Deployment** — Permanent Magisk deployment and multi-day unattended stability tests are not yet verified.
+- **Security Boundary** — Remote management is strictly for trusted Tailnet members. There is no separate application-layer login page in `v0.1.0-beta`; use Tailscale ACLs/Grants and never expose port `8787` to the public internet. See [`docs/SECURITY.md`](docs/SECURITY.md).
+- **Audio/Video Consent** — Home intercom features (camera/microphone) must only be used with explicit consent from everyone present near the device.
 
-```bash
-export ANDROID_SDK_ROOT=/path/to/android-sdk
-bash scripts/build.sh
-```
+## Documentation
 
-### 离线单元测试
+- [Quick Start (EN)](docs/QUICK_START.md) · [快速开始 (中文)](docs/QUICK_START.zh-CN.md)
+- [Build from Source](docs/BUILD.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Compatibility & Limitations](docs/COMPATIBILITY.md)
+- [Security Policy](docs/SECURITY.md)
+- [Brand Guidelines](assets/branding/BRAND.md)
+- [Contributing](CONTRIBUTING.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/run-tests.ps1
-```
+## License
 
-## 安全与隐私原则
-
-- 不内置私人证书、私钥、签名密钥、Auth Key、Token 或个人域名。
-- Web 管理服务仅绑定 Tailnet 地址，POST 接口强制校验同源 `Origin` 与 `X-CPE-Action: 1`。
-- 详情及已知发布阻塞项请阅读 [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md)。
+Source code is proposed to be licensed under **Apache-2.0** (see [`LICENSE.PROPOSED`](LICENSE.PROPOSED); finalization pending release). Bundled fonts, Wikimedia Commons landscape photos, AI-generated planet wallpapers, and third-party libraries remain under their respective terms documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md).

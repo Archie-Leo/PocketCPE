@@ -47,7 +47,7 @@ javac -parameters -encoding UTF-8 --release 8 -Xlint:-options -cp "$SDK_JAR:$DEP
 jar cf "$BUILD/app.jar" -C "$CLASSES" local
 java -cp "$BUILD_TOOLS_DIR/lib/d8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$SDK_JAR" --output "$BUILD" "$BUILD/app.jar" "$DEPS/webrtc-classes.jar"
 
-"$BUILD_TOOLS_DIR/aapt" package -A "$BUILD/assets" -f -M "$ROOT/app/AndroidManifest.xml" -I "$SDK_JAR" -F "$BUILD/unsigned.apk"
+"$BUILD_TOOLS_DIR/aapt" package -A "$BUILD/assets" -S "$ROOT/app/res" -f -M "$ROOT/app/AndroidManifest.xml" -I "$SDK_JAR" -F "$BUILD/unsigned.apk"
 cp "$BUILD/classes.dex" "$APK_WORK/classes.dex"
 (cd "$APK_WORK" && "$BUILD_TOOLS_DIR/aapt" add ../unsigned.apk classes.dex lib/arm64-v8a/libjingle_peerconnection_so.so)
 "$BUILD_TOOLS_DIR/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
