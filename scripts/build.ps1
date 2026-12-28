@@ -5,6 +5,7 @@
   [string]$Keystore = "",
   [string]$KeystorePass = "",
   [string]$KeystorePassFile = "",
+  [string]$KeystorePassEnv = "",
   [string]$KeyAlias = "",
   [string]$VersionName = "0.1.0-beta",
   [string]$OutApk = ""
@@ -122,9 +123,10 @@ Invoke-Checked $zipalign @('-f', '4', $unsigned, $aligned)
 $signArgs = @('-jar', $apksigner, 'sign')
 if ($Keystore) {
   $signArgs += @('--ks', $Keystore)
-  if ($KeystorePassFile) { $signArgs += @('--ks-pass', "file:$KeystorePassFile") }
+  if ($KeystorePassEnv) { $signArgs += @('--ks-pass', "env:$KeystorePassEnv") }
+  elseif ($KeystorePassFile) { $signArgs += @('--ks-pass', "file:$KeystorePassFile") }
   elseif ($KeystorePass) { $signArgs += @('--ks-pass', "pass:$KeystorePass") }
-  else { throw "Provide -KeystorePassFile or -KeystorePass when using -Keystore." }
+  else { throw "Provide -KeystorePassEnv, -KeystorePassFile, or -KeystorePass when using -Keystore." }
   if ($KeyAlias) { $signArgs += @('--ks-key-alias', $KeyAlias) }
 } else {
   $devKs = Join-Path $build 'dev-debug.keystore'
