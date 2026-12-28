@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -11,7 +11,7 @@ import android.os.Bundle;
  * :media 进程的跨进程入口（exported=false，同 UID）：仅转发会话命令，不提供音视频数据落盘或录制。
  */
 public class MediaProvider extends ContentProvider {
- static final String AUTHORITY="local.redmi.cpe.media";
+ static final String AUTHORITY="io.github.archieleo.pocketcpe.media";
  static final Uri URI=Uri.parse("content://"+AUTHORITY+"/media");
 
  @Override public boolean onCreate(){return true;}

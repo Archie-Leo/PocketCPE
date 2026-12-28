@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * P7.2 智能充电纯策略（无 Android / IO 依赖，可在电脑端注入电量测试）。

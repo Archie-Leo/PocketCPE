@@ -80,4 +80,4 @@ See the full step-by-step guide in [`docs/QUICK_START.md`](docs/QUICK_START.md) 
 
 ## License
 
-Source code is proposed to be licensed under **Apache-2.0** (see [`LICENSE.PROPOSED`](LICENSE.PROPOSED); finalization pending release). Bundled fonts, Wikimedia Commons landscape photos, AI-generated planet wallpapers, and third-party libraries remain under their respective terms documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md).
+Source code is licensed under the [Apache License 2.0](LICENSE). Bundled fonts, Wikimedia Commons landscape photos, AI-generated planet wallpapers, and third-party libraries remain under their respective terms documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md).

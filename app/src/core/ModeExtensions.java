@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * CPE 模式扩展能力接口（预留）。

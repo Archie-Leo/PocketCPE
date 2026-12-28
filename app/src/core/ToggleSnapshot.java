@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * 通用开关项快照：进入 CPE 模式前保存原值并写入目标值，退出时恢复。

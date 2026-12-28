@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.redmi.cpe" android:versionCode="15">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.archieleo.pocketcpe" android:versionCode="15">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.WRITE_SETTINGS"/><uses-permission android:name="android.permission.READ_SYNC_SETTINGS"/><uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS"/>
@@ -18,9 +18,9 @@
 <intent-filter><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
 </receiver>
 <service android:name=".Guard" android:exported="false" android:process=":core"/>
-<provider android:name=".CoreProvider" android:authorities="local.redmi.cpe.core" android:exported="false" android:process=":core"/>
+<provider android:name=".CoreProvider" android:authorities="io.github.archieleo.pocketcpe.core" android:exported="false" android:process=":core"/>
 <service android:name=".MediaService" android:exported="false" android:process=":media" android:foregroundServiceType="camera|microphone"/>
-<provider android:name=".MediaProvider" android:authorities="local.redmi.cpe.media" android:exported="false" android:process=":media"/>
+<provider android:name=".MediaProvider" android:authorities="io.github.archieleo.pocketcpe.media" android:exported="false" android:process=":media"/>
 <activity android:name=".Start" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>

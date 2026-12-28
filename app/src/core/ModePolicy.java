@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * 纯模式策略：系统变更只通过能力适配器执行。

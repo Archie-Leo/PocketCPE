@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * 常亮节能策略（纯 Java，可电脑端测试）。

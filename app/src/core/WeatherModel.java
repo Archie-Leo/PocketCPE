@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P5.0 天气模型纯逻辑：Open-Meteo WMO 天气码到短中文/图标类型映射，缺数据不伪造。 */
 public final class WeatherModel {

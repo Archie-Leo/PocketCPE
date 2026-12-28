@@ -1,4 +1,4 @@
-package local.redmi.cpe.charge;
+package io.github.archieleo.pocketcpe.charge;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
 public final class PrivilegedChargeHelper {
  static final int PORT = 18765;
  static final String HOST = "127.0.0.1";
- static final String TOKEN_FILE = "/data/user_de/0/local.redmi.cpe/shared_prefs/p7_charge.xml";
+ static final String TOKEN_FILE = "/data/user_de/0/io.github.archieleo.pocketcpe/shared_prefs/p7_charge.xml";
  static final String CURRENT_CMD = "/proc/mtk_battery_cmd/current_cmd";
  static final String OS_RELEASE = "/proc/sys/kernel/osrelease";
  static final String CHARGER_NAME = "/sys/class/switching_charger/primary_chg/name";

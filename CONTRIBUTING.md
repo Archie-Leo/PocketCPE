@@ -21,4 +21,4 @@ Thank you for your interest in contributing to **PocketCPE**!
 
 ## License Note
 
-Contributions will be licensed under the repository's finalized source license (proposed: Apache-2.0; see `LICENSE.PROPOSED`).
+Contributions will be licensed under the [Apache License 2.0](LICENSE).

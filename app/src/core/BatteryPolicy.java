@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 public interface BatteryPolicy {
  enum Power { EXTERNAL, BATTERY, UNKNOWN }
  final class Reading { public final int percent; public final float temperature; public final Power power; public Reading(int p,float t,Power x){percent=p;temperature=t;power=x;} }

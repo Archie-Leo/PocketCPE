@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * P7.2/P7.3/P8.3.1 智能充电状态机（纯 Java，无 Android/IO 依赖，可注入时钟与 MockChargeBackend 测试）。

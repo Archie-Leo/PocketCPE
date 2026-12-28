@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -13,7 +13,7 @@ import android.os.Bundle;
  * UI 进程通过 CoreClient 调用；核心状态、模式切换、热点控制、日志均由 :core 进程持有。
  */
 public class CoreProvider extends ContentProvider {
- static final String AUTHORITY="local.redmi.cpe.core";
+ static final String AUTHORITY="io.github.archieleo.pocketcpe.core";
  static final Uri URI=Uri.parse("content://"+AUTHORITY+"/state");
 
  @Override public boolean onCreate(){return true;}

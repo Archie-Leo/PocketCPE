@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $modDir = Join-Path $root 'modules/smart-charging'
-$helperSrc = Join-Path $modDir 'helper/src/local/redmi/cpe/charge/PrivilegedChargeHelper.java'
+$helperSrc = Join-Path $modDir 'helper/src/io/github/archieleo/pocketcpe/charge/PrivilegedChargeHelper.java'
 $hbuild = Join-Path $root 'build/smart-charging'
 $classes = Join-Path $hbuild 'classes'
 $dexDir = Join-Path $hbuild 'dex'

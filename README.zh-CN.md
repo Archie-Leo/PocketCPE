@@ -80,4 +80,4 @@
 
 ## 许可证
 
-源代码拟采用 **Apache-2.0** 许可证（见 [`LICENSE.PROPOSED`](LICENSE.PROPOSED)，待正式发布前最终确认）。内置字体、Wikimedia Commons 山河壁纸、AI 生成星球壁纸及第三方依赖遵循各自的许可与条款，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md)。
+源代码采用 [Apache License 2.0](LICENSE) 许可证。内置字体、Wikimedia Commons 山河壁纸、AI 生成星球壁纸及第三方依赖遵循各自的许可与条款，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md)。

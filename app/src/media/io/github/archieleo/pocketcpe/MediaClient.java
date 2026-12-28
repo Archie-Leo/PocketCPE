@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.content.Context;
 import android.content.Intent;
@@ -6,7 +6,7 @@ import android.os.Bundle;
 
 /** Panel/Core/UI 访问 :media 进程的客户端封装。 */
 final class MediaClient {
- private static final String AUTHORITY="local.redmi.cpe.media";
+ private static final String AUTHORITY="io.github.archieleo.pocketcpe.media";
  private static final android.net.Uri URI=android.net.Uri.parse("content://"+AUTHORITY+"/media");
 
  private MediaClient(){}

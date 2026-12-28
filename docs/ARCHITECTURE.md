@@ -5,7 +5,7 @@
 ```text
 PocketCPE/
 ├── app/
-│   ├── AndroidManifest.xml       # Package: local.redmi.cpe (see COMPATIBILITY.md for rename plan)
+│   ├── AndroidManifest.xml       # Package: io.github.archieleo.pocketcpe (see COMPATIBILITY.md for rename plan)
 │   ├── src/core/                 # Main UI, StandBy wallpaper, Guard, Core state, HTTPS Panel, ChargeController
 │   ├── src/media/                # Isolated :media process (WebRTC, adaptive video, Tailnet detection)
 │   └── assets/wallpapers/        # 24 WebP wallpapers (planet + landscape), OFL fonts, licenses, CREDITS.md
@@ -19,7 +19,7 @@ PocketCPE/
 
 ## 2. Process Isolation
 
-1. **Main Process (`local.redmi.cpe`)**:
+1. **Main Process (`io.github.archieleo.pocketcpe`)**:
    - `Start` Activity, `StandbyView`, `WallpaperView`, `CallOverlayView`.
    - Talks to `:core` via `CoreClient` -> `CoreProvider` and to `:media` via `MediaClient` -> `MediaProvider`.
 2. **Core Process (`:core`)**:

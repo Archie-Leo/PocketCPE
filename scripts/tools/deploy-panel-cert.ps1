@@ -13,7 +13,7 @@ if (-not $P12) { $P12 = Join-Path $P4 'https\panel-tls.p12' }
 if (-not $PassFile) { $PassFile = Join-Path $P4 'https\panel-tls.pass' }
 if (-not (Test-Path $P12)) { throw "缺少证书文件：$P12" }
 if (-not (Test-Path $PassFile)) { throw "缺少密码文件：$PassFile" }
-$targetDir = '/data/user_de/0/local.redmi.cpe/files'
+$targetDir = '/data/user_de/0/io.github.archieleo.pocketcpe/files'
 $targetP12 = "$targetDir/panel-tls.p12"
 $targetPass = "$targetDir/panel-tls.pass"
 Write-Output "部署 $P12 -> $targetP12"
@@ -24,7 +24,7 @@ Start-Sleep -Seconds 3
 if ($LASTEXITCODE -ne 0) { throw 'adb push p12 失败' }
 & $ADB -d push $PassFile $targetPass 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'adb push pass 失败' }
-$remote = 'UG=$(stat -c "%u:%g" /data/user_de/0/local.redmi.cpe/files); chown "$UG" /data/user_de/0/local.redmi.cpe/files/panel-tls.p12 /data/user_de/0/local.redmi.cpe/files/panel-tls.pass; chmod 600 /data/user_de/0/local.redmi.cpe/files/panel-tls.p12 /data/user_de/0/local.redmi.cpe/files/panel-tls.pass; chcon u:object_r:app_data_file:s0 /data/user_de/0/local.redmi.cpe/files/panel-tls.p12 /data/user_de/0/local.redmi.cpe/files/panel-tls.pass; ls -lZ /data/user_de/0/local.redmi.cpe/files/panel-tls.p12 /data/user_de/0/local.redmi.cpe/files/panel-tls.pass; CORE=$(pidof local.redmi.cpe:core); echo core=$CORE; [ -n "$CORE" ] && kill -9 $CORE; sleep 5; tail -4 /data/user_de/0/local.redmi.cpe/files/events'
+$remote = 'UG=$(stat -c "%u:%g" /data/user_de/0/io.github.archieleo.pocketcpe/files); chown "$UG" /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.p12 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.pass; chmod 600 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.p12 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.pass; chcon u:object_r:app_data_file:s0 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.p12 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.pass; ls -lZ /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.p12 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.pass; CORE=$(pidof io.github.archieleo.pocketcpe:core); echo core=$CORE; [ -n "$CORE" ] && kill -9 $CORE; sleep 5; tail -4 /data/user_de/0/io.github.archieleo.pocketcpe/files/events'
 & $ADB -d shell $remote
 & $ADB -d unroot 2>$null | Out-Null
 Start-Sleep -Seconds 2

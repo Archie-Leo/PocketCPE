@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * P7.2 充电控制后端抽象。生产实现通过独立特权服务仅操作 P7.1 已验证的 current_cmd；

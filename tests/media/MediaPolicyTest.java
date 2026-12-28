@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P4 纯逻辑测试：会话状态机、超时、单会话冲突、五档画质/弱网自适应、手动上限、暂停/恢复。 */
 public class MediaPolicyTest {

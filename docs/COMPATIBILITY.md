@@ -15,7 +15,7 @@
 
 ## 2. Not Yet Generalized (Deferred / Intentional)
 
-- **Java Package / `applicationId`**: Kept as `local.redmi.cpe` in `v0.1.0-beta` candidate to avoid breaking internal IPC authorities, `SharedPreferences` paths, and `PrivilegedChargeHelper` token lookup during feature freeze. Renaming to e.g. `io.github.<org>.pocketcpe` is recommended for **P8.4/P8.5** before first public release.
+- **Java Package / `applicationId`**: Kept as `io.github.archieleo.pocketcpe` in `v0.1.0-beta` candidate to avoid breaking internal IPC authorities, `SharedPreferences` paths, and `PrivilegedChargeHelper` token lookup during feature freeze. Renaming to e.g. `io.github.<org>.pocketcpe` is recommended for **P8.4/P8.5** before first public release.
 - **Native ABI**: WebRTC native library currently packs `arm64-v8a` only (matches most modern Android phones; `armeabi-v7a` / `x86_64` not bundled to keep APK size ~12 MB).
 - **Smart Charging Hardware Backend**: Only `dandelion` / `SGM41513` / kernel `4.19.127` (`/proc/mtk_battery_cmd/current_cmd`) is implemented. All other devices safely receive `UNSUPPORTED` and never write charging nodes.
 

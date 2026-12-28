@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 import java.util.*;
 public class ModeTest {
  static class Store implements ModePolicy.Store {Map<String,Boolean> m=new HashMap<>(); public boolean getBoolean(String k,boolean d){return m.getOrDefault(k,d);}public boolean putBoolean(String k,boolean v){m.put(k,v);return true;}}

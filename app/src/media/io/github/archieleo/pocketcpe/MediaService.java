@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -34,7 +34,7 @@ public class MediaService extends Service implements WebRtcSession.Callback {
  static final String TAG="PocketCPE-Media";
  static final String NOTIF_CH="intercom";
  static final int NOTIF_ID=21;
- static final String ACTION_STATE="local.redmi.cpe.MEDIA_STATE";
+ static final String ACTION_STATE="io.github.archieleo.pocketcpe.MEDIA_STATE";
  static volatile MediaService INSTANCE;
 
  final Handler main=new Handler(Looper.getMainLooper());

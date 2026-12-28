@@ -2,7 +2,7 @@ param()
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $core = Join-Path $root 'app/src/core'
-$media = Join-Path $root 'app/src/media/local/redmi/cpe'
+$media = Join-Path $root 'app/src/media/io/github/archieleo/pocketcpe'
 $out = Join-Path $root 'build/test'
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -27,15 +27,15 @@ $coreFiles = @(
   "$root/tests/core/PowerTest.java", "$root/tests/core/CorePolicyTest.java"
 )
 Run-Suite 'Core Policy Tests' $coreFiles @(
-  'local.redmi.cpe.ModeTest', 'local.redmi.cpe.UiTest',
-  'local.redmi.cpe.PowerTest', 'local.redmi.cpe.CorePolicyTest'
+  'io.github.archieleo.pocketcpe.ModeTest', 'io.github.archieleo.pocketcpe.UiTest',
+  'io.github.archieleo.pocketcpe.PowerTest', 'io.github.archieleo.pocketcpe.CorePolicyTest'
 )
 
 $mediaFiles = @(
   "$media/MediaPolicy.java", "$media/FrameScalePolicy.java", "$media/VideoAdaptPolicy.java",
   "$root/tests/media/MediaPolicyTest.java"
 )
-Run-Suite 'Media Policy Tests' $mediaFiles @('local.redmi.cpe.MediaPolicyTest')
+Run-Suite 'Media Policy Tests' $mediaFiles @('io.github.archieleo.pocketcpe.MediaPolicyTest')
 
 $wpFiles = @(
   "$core/UiModel.java",
@@ -45,20 +45,20 @@ $wpFiles = @(
   "$root/tests/wallpaper/WallpaperModelTest.java", "$root/tests/wallpaper/P51PolicyTest.java"
 )
 Run-Suite 'Wallpaper & Weather Tests' $wpFiles @(
-  'local.redmi.cpe.WallpaperModelTest', 'local.redmi.cpe.P51PolicyTest'
+  'io.github.archieleo.pocketcpe.WallpaperModelTest', 'io.github.archieleo.pocketcpe.P51PolicyTest'
 )
 
 $p6Files = @(
   "$core/CoreSettings.java", "$core/DisplayPolicy.java", "$core/PowerPolicy.java",
   "$root/tests/web/P6PolicyTest.java"
 )
-Run-Suite 'Web Display Policy Tests' $p6Files @('local.redmi.cpe.P6PolicyTest')
+Run-Suite 'Web Display Policy Tests' $p6Files @('io.github.archieleo.pocketcpe.P6PolicyTest')
 
 $chgFiles = @(
   "$core/ChargePolicy.java", "$core/ChargeBackend.java", "$core/ChargeController.java",
   "$root/tests/smart-charging/MockChargeBackend.java",
   "$root/tests/smart-charging/ChargeControlTest.java"
 )
-Run-Suite 'Smart Charging Policy Tests' $chgFiles @('local.redmi.cpe.ChargeControlTest')
+Run-Suite 'Smart Charging Policy Tests' $chgFiles @('io.github.archieleo.pocketcpe.ChargeControlTest')
 
 Write-Host "ALL OFFLINE JAVA TEST SUITES PASSED"

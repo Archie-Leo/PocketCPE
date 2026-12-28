@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** 壁纸目录：与 assets/wallpapers/manifest.json 一一对应，区分星球/山河两个主题及五种排版。 */
 public final class WallpaperCatalog {

@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * 网络守护分级策略（纯 Java，可电脑端测试）。

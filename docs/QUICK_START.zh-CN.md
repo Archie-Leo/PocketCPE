@@ -22,7 +22,7 @@ adb install -r PocketCPE-v0.1.0-beta.apk
 - **修改系统设置**（`WRITE_SETTINGS`）：用于 CPE 模式下的亮度与显示策略管理。
 - **使用情况访问权限**（`GET_USAGE_STATS`）：用于移动流量统计与套餐进度：
   ```bash
-  adb shell appops set local.redmi.cpe GET_USAGE_STATS allow
+  adb shell appops set io.github.archieleo.pocketcpe GET_USAGE_STATS allow
   ```
 - **可选权限**：
   - **粗略位置权限**：仅在需要 StandBy 自动天气定位时授予（也支持手动搜索城市）。
@@ -54,4 +54,4 @@ adb install -r PocketCPE-v0.1.0-beta.apk
 ## 回滚与卸载
 
 - 卸载前建议先关闭 **CPE 模式**，以便恢复原显示策略。
-- 之后可在系统设置中正常卸载，或执行 `adb uninstall local.redmi.cpe`。
+- 之后可在系统设置中正常卸载，或执行 `adb uninstall io.github.archieleo.pocketcpe`。

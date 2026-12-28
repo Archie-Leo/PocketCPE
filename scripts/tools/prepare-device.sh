@@ -8,9 +8,9 @@ echo "[1/5] 设备连接检查"
 echo "[2/5] 关闭系统摄像头/麦克风隐私开关（应用权限已由用户授予）"
 "$ADB" -d shell 'cmd sensor_privacy disable 0 camera; cmd sensor_privacy disable 0 microphone; dumpsys sensor_privacy | grep -A4 "sensor="'
 echo "[3/5] 检查应用权限"
-"$ADB" -d shell 'dumpsys package local.redmi.cpe | grep -E "CAMERA: granted|RECORD_AUDIO: granted|versionCode"'
+"$ADB" -d shell 'dumpsys package io.github.archieleo.pocketcpe | grep -E "CAMERA: granted|RECORD_AUDIO: granted|versionCode"'
 echo "[4/5] 唤醒并打开 PocketCPE 界面（会以可见界面初始化媒体前台服务）"
-"$ADB" -d shell 'input keyevent KEYCODE_WAKEUP; sleep 1; wm dismiss-keyguard; sleep 1; am start -n local.redmi.cpe/.Start >/dev/null; sleep 2; ps -A -o pid,args | grep local.redmi.cpe | grep -v grep'
+"$ADB" -d shell 'input keyevent KEYCODE_WAKEUP; sleep 1; wm dismiss-keyguard; sleep 1; am start -n io.github.archieleo.pocketcpe/.Start >/dev/null; sleep 2; ps -A -o pid,args | grep io.github.archieleo.pocketcpe | grep -v grep'
 echo "[5/5] 状态检查（DuckDNS HTTPS 域名，需电脑 Tailscale 在线并连接红米热点）"
 IP=$("$ADB" -d shell 'ip -o -4 addr show tun1' | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -1)
 URL="${P4_URL:-https://your-device.example.org:8787/}"

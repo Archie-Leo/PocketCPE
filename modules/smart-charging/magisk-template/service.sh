@@ -14,6 +14,6 @@ while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ "$i" -lt 60 ];
 done
 
 while true; do
-  CLASSPATH="$MODDIR/helper.jar" app_process /system/bin local.redmi.cpe.charge.PrivilegedChargeHelper >> "$LOGDIR/helper.out" 2>&1
+  CLASSPATH="$MODDIR/helper.jar" app_process /system/bin io.github.archieleo.pocketcpe.charge.PrivilegedChargeHelper >> "$LOGDIR/helper.out" 2>&1
   sleep 1
 done

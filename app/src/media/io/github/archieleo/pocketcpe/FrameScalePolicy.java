@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * P4 固定 16:9 输出的帧缩放规划（纯 Java，可电脑端单元测试）。

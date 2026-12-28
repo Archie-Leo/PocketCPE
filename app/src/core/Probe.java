@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 import java.io.*;
 import java.net.*;
 import org.json.JSONObject;

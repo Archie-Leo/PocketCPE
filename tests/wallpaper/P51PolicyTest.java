@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P5.1 纯逻辑测试：0~500ms 不显示进度、500ms 起按公式增长、3000ms 退出；24h 定位/30min 天气/退避/缓存期限。 */
 public class P51PolicyTest {

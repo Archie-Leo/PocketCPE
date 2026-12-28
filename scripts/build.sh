@@ -44,7 +44,7 @@ cp -r "$ROOT/web/"* "$BUILD/assets/"
 
 mapfile -t JAVA_FILES < <(find "$ROOT/app/src/core" "$ROOT/app/src/media" -name '*.java' | sort)
 javac -parameters -encoding UTF-8 --release 8 -Xlint:-options -cp "$SDK_JAR:$DEPS/webrtc-classes.jar" -d "$CLASSES" "${JAVA_FILES[@]}"
-jar cf "$BUILD/app.jar" -C "$CLASSES" local
+jar cf "$BUILD/app.jar" -C "$CLASSES" io
 java -cp "$BUILD_TOOLS_DIR/lib/d8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$SDK_JAR" --output "$BUILD" "$BUILD/app.jar" "$DEPS/webrtc-classes.jar"
 
 "$BUILD_TOOLS_DIR/aapt" package -A "$BUILD/assets" -S "$ROOT/app/res" -f -M "$ROOT/app/AndroidManifest.xml" -I "$SDK_JAR" -F "$BUILD/unsigned.apk"

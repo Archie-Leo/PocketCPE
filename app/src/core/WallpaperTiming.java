@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P5.0 壁纸自动轮播计时：30 分钟，自最近一次成功切换起算，单调时钟，休眠恢复单次补切，不连续补播。 */
 public final class WallpaperTiming {

@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P7.2 离线测试用 Mock 后端：模拟特权服务能力、租约超时、故障与恢复；不触碰任何设备节点。 */
 public final class MockChargeBackend implements ChargeBackend {

@@ -98,7 +98,7 @@ Invoke-Checked javac (@('-parameters', '-encoding', 'UTF-8', '--release', '8', '
 
 $appJar = Join-Path $build 'app.jar'
 if (Test-Path $appJar) { Remove-Item $appJar }
-Invoke-Checked jar @('cf', $appJar, '-C', $classesDir, 'local')
+Invoke-Checked jar @('cf', $appJar, '-C', $classesDir, 'io')
 
 $d8Jar = Join-Path $BuildToolsDir 'lib/d8.jar'
 Invoke-Checked java @('-cp', $d8Jar, 'com.android.tools.r8.D8', '--min-api', '26', '--lib', $SdkJar, '--output', $build, $appJar, $webrtcClasses)

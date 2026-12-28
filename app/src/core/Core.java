@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.app.AppOpsManager;
 import android.app.usage.NetworkStats;
@@ -83,7 +83,7 @@ final class Core {
  NetMonitor netMonitor(){return net;}
 
  // ---------- 统一显示设置 ----------
- static final String ACTION_DISPLAY_CONFIG="local.redmi.cpe.action.DISPLAY_CONFIG";
+ static final String ACTION_DISPLAY_CONFIG="io.github.archieleo.pocketcpe.action.DISPLAY_CONFIG";
 
  private void loadSettings(){
   settings.setScreenMode(uiPrefs.getString("screenMode",PowerPolicy.ScreenMode.TIMED.name()));
@@ -217,10 +217,10 @@ final class Core {
  }
 
  // ---------- P5.0/P5.1 壁纸模式与自动定位天气（持久化在 :core，跨进程/进程异常恢复） ----------
- static final String ACTION_WP_RELOCATE="local.redmi.cpe.action.WALLPAPER_RELOCATE";
- static final String ACTION_WP_WEATHER_REFRESH="local.redmi.cpe.action.WALLPAPER_WEATHER_REFRESH";
- static final String ACTION_WP_CONFIG="local.redmi.cpe.action.WALLPAPER_WEATHER_CONFIG";
- static final String ACTION_WP_REMOTE="local.redmi.cpe.action.WALLPAPER_REMOTE";
+ static final String ACTION_WP_RELOCATE="io.github.archieleo.pocketcpe.action.WALLPAPER_RELOCATE";
+ static final String ACTION_WP_WEATHER_REFRESH="io.github.archieleo.pocketcpe.action.WALLPAPER_WEATHER_REFRESH";
+ static final String ACTION_WP_CONFIG="io.github.archieleo.pocketcpe.action.WALLPAPER_WEATHER_CONFIG";
+ static final String ACTION_WP_REMOTE="io.github.archieleo.pocketcpe.action.WALLPAPER_REMOTE";
  private static final String WP_REMOTE_PENDING="wp_remote_pending",WP_REMOTE_TARGET="wp_remote_target",WP_REMOTE_AT="wp_remote_at";
  private static final String WP_ACTIVE="wp_active",WP_PRE_CPE="wp_pre_cpe",WP_PRE_SCREEN="wp_pre_screen",WP_PRE_NIGHT="wp_pre_night",
   WP_PRE_DAY="wp_pre_day",WP_PRE_NIGHTB="wp_pre_nightb",WP_THEME="wp_theme",WP_CUR_PLANET="wp_current_planet",

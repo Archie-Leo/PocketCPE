@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P5.1 自动定位/天气更新节奏与退避（纯 Java，时间注入便于测试时钟加速验证）。 */
 public final class AutoWeatherPolicy {

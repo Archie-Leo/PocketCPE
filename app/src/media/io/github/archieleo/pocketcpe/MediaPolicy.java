@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /**
  * P4 家庭对讲会话状态机（纯 Java，可电脑端测试）。

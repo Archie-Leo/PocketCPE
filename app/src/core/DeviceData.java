@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 import android.app.usage.NetworkStats;
 import android.app.usage.NetworkStatsManager;

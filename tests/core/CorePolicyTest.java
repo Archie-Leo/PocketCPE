@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P3.3 纯逻辑测试：网络分级策略、面板安全、核心显示设置、可配置亮度、物理熄屏能力。 */
 public class CorePolicyTest {

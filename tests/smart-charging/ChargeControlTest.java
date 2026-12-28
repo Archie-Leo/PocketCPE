@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P7.2/P8.3.1 智能充电策略与安全故障锁存状态机纯逻辑测试（离线，不写任何设备节点）。 */
 public class ChargeControlTest {

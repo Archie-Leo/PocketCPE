@@ -22,7 +22,7 @@ Open **PocketCPE** from the launcher once to initialize services.
 - **Modify System Settings** (`WRITE_SETTINGS`): Required for brightness and display policies in CPE mode.
 - **Usage Access** (`GET_USAGE_STATS`): Required for cellular traffic statistics and data plan progress:
   ```bash
-  adb shell appops set local.redmi.cpe GET_USAGE_STATS allow
+  adb shell appops set io.github.archieleo.pocketcpe GET_USAGE_STATS allow
   ```
 - **Optional Permissions**:
   - **Coarse Location**: Only if you want automatic weather location in StandBy mode (manual city search is also available).
@@ -54,4 +54,4 @@ Smart charging is **not** part of the standard setup and is **disabled by defaul
 ## Rollback / Uninstall
 
 - To disable all PocketCPE management, turn off **CPE Mode** first so display settings are restored.
-- You can then uninstall PocketCPE normally from Android settings or with `adb uninstall local.redmi.cpe`.
+- You can then uninstall PocketCPE normally from Android settings or with `adb uninstall io.github.archieleo.pocketcpe`.

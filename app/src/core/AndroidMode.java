@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 import android.content.*;
 import android.content.pm.PackageManager;
 public final class AndroidMode {

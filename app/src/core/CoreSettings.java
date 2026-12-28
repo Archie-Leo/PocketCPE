@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** 核心进程统一持有的显示/屏幕配置（纯 Java，可持久化与电脑端测试）。 */
 public final class CoreSettings {

@@ -1,4 +1,4 @@
-package local.redmi.cpe;
+package io.github.archieleo.pocketcpe;
 
 /** P5.1 壁纸手势时间规则（纯 Java，可电脑端精确测试）：0~500ms 仅记录不显示进度；500ms 起显示；3000ms 退出。 */
 public final class WallpaperGesturePolicy {

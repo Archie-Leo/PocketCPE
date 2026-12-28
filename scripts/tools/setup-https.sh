@@ -35,12 +35,12 @@ cp "$OUT_IPHONE/PocketCPE-Local-CA.cer" "P3/src/assets/ca.cer"
 echo "推送证书到手机应用私有目录（需要 adb root）..."
 "$ADB" -d root >/dev/null
 sleep 2
-"$ADB" -d push "$OUT_HTTPS/panel-tls.p12" /data/user_de/0/local.redmi.cpe/files/panel-tls.p12 >/dev/null
-"$ADB" -d push "$OUT_HTTPS/panel-tls.pass" /data/user_de/0/local.redmi.cpe/files/panel-tls.pass >/dev/null
-UIDGID=$("$ADB" -d shell 'stat -c "%u:%g" /data/user_de/0/local.redmi.cpe/files' | tr -d '\r')
-"$ADB" -d shell "chown $UIDGID /data/user_de/0/local.redmi.cpe/files/panel-tls.*; chmod 600 /data/user_de/0/local.redmi.cpe/files/panel-tls.*; chcon u:object_r:app_data_file:s0 /data/user_de/0/local.redmi.cpe/files/panel-tls.* 2>/dev/null || true"
+"$ADB" -d push "$OUT_HTTPS/panel-tls.p12" /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.p12 >/dev/null
+"$ADB" -d push "$OUT_HTTPS/panel-tls.pass" /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.pass >/dev/null
+UIDGID=$("$ADB" -d shell 'stat -c "%u:%g" /data/user_de/0/io.github.archieleo.pocketcpe/files' | tr -d '\r')
+"$ADB" -d shell "chown $UIDGID /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.*; chmod 600 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.*; chcon u:object_r:app_data_file:s0 /data/user_de/0/io.github.archieleo.pocketcpe/files/panel-tls.* 2>/dev/null || true"
 echo "重启 :core 进程以加载新证书 ..."
-"$ADB" -d shell 'CORE=$(pidof local.redmi.cpe:core); [ -n "$CORE" ] && kill -9 $CORE; sleep 4; tail -4 /data/user_de/0/local.redmi.cpe/files/events'
+"$ADB" -d shell 'CORE=$(pidof io.github.archieleo.pocketcpe:core); [ -n "$CORE" ] && kill -9 $CORE; sleep 4; tail -4 /data/user_de/0/io.github.archieleo.pocketcpe/files/events'
 "$ADB" -d unroot >/dev/null 2>&1 || true
 sleep 2
 echo "校验:"
