@@ -27,7 +27,7 @@
 | New Year Theme (`NY01.webp`) | **EXCLUDED** | Unlicensed third-party IP (Pleasant Goat & Big Big Wolf) | Excluded from `D:\PocketCPE` and candidate APK; retained only in personal `D:\Redmi9A-CPE`. |
 | Reference Screenshots / Mockups | **EXCLUDED** | N/A | Excluded from `D:\PocketCPE`. |
 | Landscape (`L01`–`L12`) | **INCLUDED (separate license notice)** | CC0 / Public Domain / CC BY 2.0–4.0 / **CC BY-SA 3.0–4.0** | All Wikimedia Commons sources documented in `app/assets/wallpapers/CREDITS.md`. **Important**: CC BY-SA adapted images remain under CC BY-SA, not Apache-2.0. |
-| Planet (`P01`–`P12`) | **PENDING (`BLK-03`)** | Unknown | Upstream source URLs and licenses were not documented in original `CREDITS.md`. Must verify public domain/NASA/CC source or replace before public release. |
+| Planet (`P01`–`P12`) | **INCLUDED (AI-generated)** | AI-generated asset (tool terms to be verified) | Project owner confirmed `P01`–`P12` are AI-generated. Existing images and layouts are retained without replacement. No fabricated source URLs or OSS licenses are assigned; confirm the generation tool's Terms of Service allow open-source redistribution prior to public release. |
 
 ## 4. Apple / Brand Assets Check
 
@@ -36,10 +36,9 @@
 
 ## 5. License Blocker & Decision Options
 
-### `BLK-03` (HIGH — Planet Wallpapers Attribution Missing)
-- Before publishing `PocketCPE` publicly, either:
-  1. Document verified redistribution licenses/URLs for `P01`–`P12` in `app/assets/wallpapers/CREDITS.md`, **or**
-  2. Replace `P01`–`P12` with verified public-domain/CC0/original assets.
+### `BLK-03` (Updated — AI-Generated Planet Wallpapers Terms Check)
+- `P01`–`P12` are recorded in `app/assets/wallpapers/CREDITS.md` and `THIRD_PARTY_NOTICES.md` as **AI-generated assets** confirmed by the project owner.
+- Remaining action before public launch: project owner verifies that the specific AI generation service's Terms of Service permit public/open-source redistribution.
 
 ### License Scope Recommendation for Owner Confirmation
 - Adopt **Apache-2.0** for **source code** (Java, JS/CSS/HTML, scripts), while explicitly noting in `LICENSE` / `THIRD_PARTY_NOTICES.md` that:

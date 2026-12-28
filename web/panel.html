@@ -443,7 +443,17 @@
    <div class="row"><span class="row-title">控制权限</span><span class="row-value" id="chargePermission">—</span></div>
   </div>
   <div class="action-note pad-x" id="chargeErrorNote"></div>
-  <div class="detail-note pad">暂停充电仅表示本应用请求停止充电，不等同于物理旁路；外部供电能力不足时电池仍可能补电。控制异常或权限丢失时自动恢复原厂充电管理。</div>
+  <div id="chargeLockSection" hidden>
+   <div class="section-label">安全故障锁定</div>
+   <div class="group">
+    <div class="row"><span class="row-title">锁定状态</span><span class="row-value bad">已锁定</span></div>
+    <div class="row"><span class="row-title">故障类型</span><span class="row-value bad" id="chargeLockFault">—</span></div>
+    <div class="row"><span class="row-title">原厂恢复确认</span><span class="row-value" id="chargeLockRelease">—</span></div>
+   </div>
+   <div class="action-note pad-x bad" id="chargeLockReason"></div>
+   <div class="pad-x"><button class="action-btn primary wide" id="btnChargeReset" type="button">复位故障锁定</button></div>
+  </div>
+  <div class="detail-note pad">暂停充电仅表示本应用请求停止充电，不等同于物理旁路；外部供电能力不足时电池仍可能补电。发生严重温度、传感器或控制异常时会锁定并交回原厂充电管理，须人工确认并复位后才可重新启用。</div>
  </section>
 
  <!-- ================= 天气（二级） ================= -->

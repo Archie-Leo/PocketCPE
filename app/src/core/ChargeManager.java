@@ -32,6 +32,10 @@ final class ChargeManager {
  private static final String KEY_TOKEN = PrivilegedChargeBackend.KEY_TOKEN;
  private static final String KEY_ENABLED = PrivilegedChargeBackend.KEY_ENABLED;
  private static final String KEY_DECISION = PrivilegedChargeBackend.KEY_DECISION;
+ private static final String KEY_SAFETY_LOCKED = "safety_locked";
+ private static final String KEY_LOCKED_FAULT = "locked_fault";
+ private static final String KEY_LOCKED_REASON = "locked_reason";
+ private static final String KEY_LOCKED_RELEASE_PENDING = "locked_release_pending";
 
  private final Context app;
  private final SharedPreferences prefs;
@@ -89,6 +93,42 @@ final class ChargeManager {
    if (decision == null) e.remove(KEY_DECISION);
    else e.putString(KEY_DECISION, decision.name());
    e.commit();
+  }
+
+  @Override public boolean safetyLocked() {
+   try { return prefs.getBoolean(KEY_SAFETY_LOCKED, false); } catch (Throwable t) { return false; }
+  }
+
+  @Override public void setSafetyLocked(boolean locked) {
+   prefs.edit().putBoolean(KEY_SAFETY_LOCKED, locked).commit();
+  }
+
+  @Override public ChargeController.Fault lockedFault() {
+   try {
+    String s = prefs.getString(KEY_LOCKED_FAULT, "");
+    if (s != null && !s.isEmpty()) return ChargeController.Fault.valueOf(s);
+   } catch (Throwable ignored) {}
+   return ChargeController.Fault.NONE;
+  }
+
+  @Override public void setLockedFault(ChargeController.Fault fault) {
+   prefs.edit().putString(KEY_LOCKED_FAULT, fault == null ? ChargeController.Fault.NONE.name() : fault.name()).commit();
+  }
+
+  @Override public String lockedReason() {
+   try { return prefs.getString(KEY_LOCKED_REASON, ""); } catch (Throwable t) { return ""; }
+  }
+
+  @Override public void setLockedReason(String reason) {
+   prefs.edit().putString(KEY_LOCKED_REASON, reason == null ? "" : reason).commit();
+  }
+
+  @Override public boolean lockedReleasePending() {
+   try { return prefs.getBoolean(KEY_LOCKED_RELEASE_PENDING, false); } catch (Throwable t) { return false; }
+  }
+
+  @Override public void setLockedReleasePending(boolean pending) {
+   prefs.edit().putBoolean(KEY_LOCKED_RELEASE_PENDING, pending).commit();
   }
  }
 
@@ -204,6 +244,27 @@ final class ChargeManager {
     }
    }
   }, timeoutMs);
+ }
+
+ ChargeController.ResetResult resetSafetyLockAndWait(long timeoutMs) {
+  final ChargeController.ResetResult[] box = new ChargeController.ResetResult[]{
+   new ChargeController.ResetResult(false, "TIMEOUT", "复位操作超时，请稍后重试")
+  };
+  postAndWait(new Runnable() {
+   @Override public void run() {
+    try {
+     BatteryData b = readBattery();
+     controller.onBattery(b.toControllerBattery(), SystemClock.elapsedRealtime());
+     box[0] = controller.resetSafetyLock(SystemClock.elapsedRealtime());
+     publish();
+     schedule();
+    } catch (Throwable t) {
+     log("reset lock error " + t.getClass().getSimpleName());
+     box[0] = new ChargeController.ResetResult(false, "RESET_ERROR", "复位失败：" + t.getClass().getSimpleName());
+    }
+   }
+  }, timeoutMs);
+  return box[0];
  }
 
  private boolean postAndWait(Runnable r, long timeoutMs) {
@@ -354,7 +415,14 @@ private static Double readSysfsNumber(String path) {
    ChargePolicy.Decision dec = controller.decision();
    eff.put("decision", dec == null ? JSONObject.NULL : dec.name());
    eff.put("fault", controller.fault().name());
+   eff.put("faultLabel", ChargeController.faultLabel(controller.fault()));
    eff.put("error", controller.errorDetail());
+   eff.put("locked", controller.safetyLocked());
+   eff.put("lockedFault", controller.lockedFault().name());
+   eff.put("lockedFaultLabel", ChargeController.faultLabel(controller.lockedFault()));
+   eff.put("lockedReason", controller.lockedReason());
+   eff.put("releasePending", controller.lockedReleasePending());
+   eff.put("canReset", controller.canResetSafetyLock());
    eff.put("cpeActive", controller.cpeActive());
    eff.put("serviceAlive", controller.serviceAlive());
    eff.put("backendKnown", controller.backendKnown());

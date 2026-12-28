@@ -483,7 +483,7 @@ async function commitBrightness(){
 function chargeStateClass(state){
  if(state==='NORMAL_CHARGING')return 'ok';
  if(state==='PAUSED')return 'blue';
- if(state==='ERROR_RECOVERING')return 'bad';
+ if(state==='ERROR_RECOVERING'||state==='FAULT_LOCKED')return 'bad';
  if(state==='WAITING_POWER'||state==='NOT_AUTHORIZED'||state==='NOT_CPE')return 'warn';
  return '';
 }
@@ -521,8 +521,42 @@ function updateCharge(){
  const note=el('chargeErrorNote');
  if(note){
   const d=eff.detail||'';
-  note.textContent=(d&&d!==(eff.label||''))?d:'';
-  note.className='action-note pad-x'+(eff.state==='ERROR_RECOVERING'?' bad':(eff.state==='NOT_AUTHORIZED'||eff.state==='NOT_CPE'?' warn':''));
+  note.textContent=(!eff.locked&&d&&d!==(eff.label||''))?d:'';
+  note.className='action-note pad-x'+(eff.state==='ERROR_RECOVERING'||eff.state==='FAULT_LOCKED'?' bad':(eff.state==='NOT_AUTHORIZED'||eff.state==='NOT_CPE'?' warn':''));
+ }
+ const lockSec=el('chargeLockSection');
+ if(lockSec){
+  const locked=!!eff.locked;
+  lockSec.hidden=!locked;
+  if(locked){
+   setText('chargeLockFault',eff.lockedFaultLabel||eff.lockedFault||'未知故障');
+   const relEl=el('chargeLockRelease');
+   if(relEl){
+    relEl.textContent=eff.releasePending?'未确认，正在重试':'已确认恢复原厂';
+    relEl.className='row-value '+(eff.releasePending?'bad':'ok');
+   }
+   setText('chargeLockReason',eff.lockedReason||eff.detail||'安全故障已锁定，须人工确认异常消除后复位。');
+   const rb=el('btnChargeReset');
+   if(rb){
+    rb.disabled=!eff.canReset||!!eff.releasePending;
+    rb.textContent=eff.releasePending?'等待原厂恢复确认…':(eff.canReset?'复位故障锁定':'异常未消除，暂不可复位');
+   }
+  }
+ }
+}
+async function onChargeReset(){
+ const rb=el('btnChargeReset');
+ if(!rb||rb.disabled)return;
+ rb.disabled=true;
+ try{
+  const j=await postJSON('charge/reset',{confirm:true});
+  if(j&&j.charge)S.charge=j.charge;
+  if(!j||j.ok!==true)throw Error((j&&(j.message||j.error))||'复位失败');
+  toast('已解除安全故障锁定');
+ }catch(e){
+  toast('复位失败：'+e.message,3200);
+ }finally{
+  if(S){updateCharge();updateSettings();}
  }
 }
 async function onChargeSwitch(){
@@ -795,6 +829,7 @@ function bindEvents(){
  el('swWallpaper').addEventListener('click',onWallpaperSwitch);
  // 电池与充电
  el('swCharge').addEventListener('click',onChargeSwitch);
+ const btnChargeReset=el('btnChargeReset');if(btnChargeReset)btnChargeReset.addEventListener('click',onChargeReset);
  document.querySelectorAll('#segAlwaysOn .seg-item').forEach(b=>b.addEventListener('click',()=>onAlwaysOnPolicy(b.getAttribute('data-policy'))));
  el('swNightAuto').addEventListener('click',onNightAutoSwitch);
  const dayS=el('daySlider'),nightS=el('nightSlider');

@@ -20,7 +20,12 @@
 - **Resource Han Rounded CN**（`fonts/ui/RhrRounded-Bold-ui.ttf` / `RhrRounded-Medium-ui.ttf`）：SIL OFL 1.1，许可文本见 `licenses/ResourceHanRounded-OFL.txt` 与 `licenses/ResourceHanRounded-LICENSE.md`。
 - **Barlow Condensed / Bodoni Moda / Inter / Varela Round**：SIL OFL 1.1，许可文本见 `fonts/*-OFL.txt` 与 `licenses/VarelaRound-OFL.txt`。
 
-## 待核查资源说明
+## 星球主题（P01～P12）
 
-- `backgrounds/horizon/P01.webp` ～ `P04.webp`、`backgrounds/classic/P05.webp` ～ `P08.webp`、`backgrounds/minimal/P09.webp` ～ `P12.webp`（星球主题）：原研发记录未附上游素材来源链接，已在 `docs/LICENSE_AUDIT.md` 中标注为正式公开前待核查项。
-- 个人版新年主题（`NY01`）已从公开候选工程及 APK 中排除。
+- `backgrounds/horizon/P01.webp` ～ `P04.webp`、`backgrounds/classic/P05.webp` ～ `P08.webp`、`backgrounds/minimal/P09.webp` ～ `P12.webp`（星球主题）：由项目所有者确认为 **AI 生成素材**。
+- 本仓库保留现有星球主题图片与排版不变，不虚构上游摄影来源或许可证编号。
+- 再分发说明：正式公开发布前，项目所有者须确认所使用 AI 生成工具的服务条款允许开源再分发，并在必要时补充对应工具条款说明。
+
+## 排除资源
+
+- 个人版新年主题（`NY01`）已从公开候选工程及 APK 中排除，仅保留于个人版本。

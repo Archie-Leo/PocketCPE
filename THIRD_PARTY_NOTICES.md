@@ -23,7 +23,7 @@ This document lists third-party components, libraries, fonts, APIs, and media as
 
 - **Landscape Theme (`L01`–`L12`)**: Wikimedia Commons photographs resized/cropped to 1600×720 WebP. Licenses include CC0, Public Domain, CC BY 2.0/3.0/4.0, and **CC BY-SA 3.0/4.0**. Full attribution and source URLs are maintained in [`app/assets/wallpapers/CREDITS.md`](app/assets/wallpapers/CREDITS.md).
   - Note: **CC BY-SA** images require ShareAlike licensing for adapted image works; keep asset licensing clearly separated from source code licensing (or replace with CC0/CC-BY-only assets before final release).
-- **Planet Theme (`P01`–`P12`)**: **PENDING VERIFICATION** — exact upstream source URLs and licenses were not recorded in original `CREDITS.md`. See `docs/LICENSE_AUDIT.md` (Blocker `BLK-03`).
+- **Planet Theme (`P01`–`P12`)**: Confirmed by the project owner as **AI-generated assets**. Kept unmodified in `app/assets/wallpapers/backgrounds/{horizon,classic,minimal}/`. Do not attribute to third-party photography licenses; the project owner must confirm the generating tool's redistribution terms before public release (see `docs/LICENSE_AUDIT.md`).
 
 ## 4. External Services / Integrations (No Code Bundled)
 

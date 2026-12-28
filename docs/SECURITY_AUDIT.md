@@ -21,22 +21,28 @@
 | Token Lifecycle | Per-install token in app-private `p7_charge.xml` (not bundled, gitignored, never logged). | PASS |
 | Backup & Direct Boot | `android:allowBackup="false"` prevents ADB/cloud extraction of private app state. | PASS |
 | Camera / Mic Permissions | Only requested/used in isolated `:media` process during explicit user-initiated calls/viewing. | PASS |
-| Web Authentication | Relies on Tailnet device membership + `Host`/`Origin`/`X-CPE-Action: 1`; **no separate app-level login/bearer session** for Tailnet peers. | **REVIEW (`BLK-02`)** |
+| Web Authentication | **No independent application-layer login/password authentication.** Access is restricted to trusted Tailnet members (`100.64.0.0/10`) plus `Host`/`Origin`/`X-CPE-Action: 1`. Network isolation is **not** independent user authentication. | **DOCUMENTED** |
 
-## 3. Release Blockers Found
+## 2.1 Web Access Control Boundary (User Decision — P8.3.1)
 
-### `BLK-01` (HIGH — Safety Recovery Auto-Reclaim in Smart Charging)
-- **Location**: `app/src/core/ChargeController.java` (lines ~281–284, ~325–327)
-- **Finding**: When an emergency safety recovery occurs (temperature ≥ `50.0°C` triggering `Fault.SENSOR`, or `STATE_MISMATCH` / `CONTROL` / `RELEASE` entering `ERROR_RECOVERING` and restoring `current_cmd = 0 0`), the controller automatically calls `clearFault()` on the very next `onBattery` (if temp dips below 50°C) or `tick` (once backend reports `paused=false`). If battery level is still ≥ 80%, the APP **automatically re-issues `PAUSE` (`0 1`)** without requiring explicit user acknowledgment/reset.
-- **Required Mitigation**: Smart charging MUST remain **experimental and disabled by default** until a sticky/latched safety lockout (requiring manual user re-enable or cooldown/reset policy) is implemented and verified.
+- The project intentionally does **not** include a separate web login page or password authentication in `v0.1.0-beta`.
+- **Trusted Tailnet members only**: Only devices admitted into the owner's Tailnet should be able to reach the management port (`8787`).
+- **Use Tailscale ACLs / Grants**: Restrict access to the PocketCPE device port using Tailscale ACLs or Grants.
+- **Never expose to the public internet**: Do not port-forward, reverse-proxy publicly, or bind `0.0.0.0`.
+- **Honest security boundary**: Network isolation (Tailnet) is **not** equivalent to independent application-layer user identity authentication.
 
-### `BLK-02` (MEDIUM — Web Panel Authentication Depth)
-- **Location**: `app/src/core/Panel.java`
-- **Finding**: Remote access security relies on Tailnet network isolation + `Host`/`Origin`/`X-CPE-Action: 1`. Any device allowed onto the same Tailnet ACL can reach the management panel without an additional user password/pairing token.
-- **Recommendation**: Document Tailnet ACL scoping strongly for `v0.1.0-beta`, and consider adding an optional pairing token / session auth layer in a future release.
+## 3. Release Blockers Status
 
-### `BLK-03` (HIGH — Copyright Verification for Planet Wallpapers)
-- See `docs/LICENSE_AUDIT.md`.
+### `BLK-01` (FIXED IN CODE in P8.3.1 — Physical Validation Pending)
+- **Location**: `app/src/core/ChargeController.java`, `ChargeManager.java`, `Core.java`, `Panel.java`, `web/panel.html`, `web/p6.js`.
+- **Fix**: Implemented persistent latched safety lockout (`FAULT_LOCKED`). Severe temperature (`≥50.0°C`), sensor, control, revoke-failure, or state-mismatch faults immediately attempt to revoke pause (`0 0`), verify readback, persist lock state across APP/`:core`/Helper/phone restarts, refuse reset while unsafe or release-unconfirmed, and require explicit manual reset (`POST /charge/reset` or Web UI button).
+- **Status**: Offline regression tests passed. Smart charging remains **experimental and disabled by default** until physical device acceptance is completed.
+
+### `BLK-02` (CLOSED BY DESIGN — Documented Trade-off)
+- Per owner decision, no independent login page is added. Risks and Tailscale ACL/Grants guidance are documented clearly above and in `README.md`.
+
+### `BLK-03` (REDUCED — AI-Generated Asset Terms Verification)
+- See `docs/LICENSE_AUDIT.md`. Planet wallpapers `P01`–`P12` are recorded as AI-generated; owner to verify the generating tool's redistribution terms before public release.
 
 ## 4. Credential Rotation Reminder
 

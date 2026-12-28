@@ -503,6 +503,10 @@ class Panel extends ConnectivityManager.NetworkCallback {
        }
        body=res.toString();
       }
+     }else if(PanelSecurity.pathIn(requestLine,"/charge/reset")){
+      // P8.3.1 人工复位安全故障锁存（仅在确认读数正常且已恢复原厂充电时允许解除）
+      JSONObject res=core.resetChargeSafetyLock();
+      body=res.toString();
      }else if(PanelSecurity.pathIn(requestLine,"/wallpaper/mode")){
       // P6.0：远程壁纸模式开关；以 UI 实际切换结果为准，后台启动受限时如实返回排队/需前台
       JSONObject req=new JSONObject();

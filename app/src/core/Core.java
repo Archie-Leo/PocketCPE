@@ -718,6 +718,21 @@ final class Core {
   log("charge config request enabled="+enabled);
   return stateJson();
  }
+ synchronized JSONObject resetChargeSafetyLock(){
+  JSONObject res=new JSONObject();
+  try{
+   if(charge==null){
+    res.put("ok",false).put("error","UNAVAILABLE").put("message","充电管理未初始化");
+    return res;
+   }
+   ChargeController.ResetResult r=charge.resetSafetyLockAndWait(4500L);
+   log("charge safety lock reset ok="+r.ok+" error="+r.error);
+   res.put("ok",r.ok).put("error",r.error).put("message",r.message).put("charge",charge.snapshotJson());
+  }catch(Throwable t){
+   try{res.put("ok",false).put("error","RESET_ERROR").put("message","复位异常");}catch(Throwable ignored){}
+  }
+  return res;
+ }
  JSONObject chargeJson(){
   if(charge!=null)return charge.snapshotJson();
   try{

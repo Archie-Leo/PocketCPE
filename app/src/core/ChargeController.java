@@ -1,28 +1,42 @@
 package local.redmi.cpe;
 
 /**
- * P7.2/P7.3 智能充电状态机（纯 Java，无 Android/IO 依赖，可注入时钟与 MockChargeBackend 测试）。
+ * P7.2/P7.3/P8.3.1 智能充电状态机（纯 Java，无 Android/IO 依赖，可注入时钟与 MockChargeBackend 测试）。
  * 所有 now 参数必须是包含深度休眠的单调时钟（Android 使用 SystemClock.elapsedRealtime）。
  *
  * 安全原则：
  * - 只有 enabled && cpeActive && serviceAlive 同时成立时才可能请求暂停充电；
- * - 普通模式、未启用CPE、退出CPE、关闭开关、拔掉外电、读数异常、温度异常、控制失败时都优先撤销本应用请求；
- * - 暂停请求必须通过后端租约续期维持，核心服务/APP 消失后由特权服务超时恢复 current_cmd=0 0；
- * - 控制权不明确或发生异常时进入 ERROR_RECOVERING，持续尝试恢复原厂充电管理，不覆盖原厂温控/故障保护。
+ * - 普通模式、未启用CPE、退出CPE、关闭开关、拔掉外电等正常事件会撤销本应用暂停请求，不触发严重故障锁定；
+ * - 严重温度异常、传感器异常、控制异常、恢复失败、状态不一致（含外部安全恢复）触发时：
+ *   1) 立即尝试撤销本服务持有的暂停并回读确认；
+ *   2) 进入持久化故障锁定（FAULT_LOCKED），禁止后续刷新/重启/恢复自动解除并重新暂停充电；
+ *   3) 必须由用户主动调用 resetSafetyLock 并确认异常已消除且已回到原厂管理后，才允许解除锁定。
  */
 public final class ChargeController {
  public static final long LEASE_TTL_MS = 60_000L;
  public static final long RENEW_INTERVAL_MS = 20_000L;
  public static final long VERIFY_INTERVAL_MS = 60_000L;
  public static final long ERROR_RETRY_MS = 15_000L;
- /** 控制期间允许的温度上限；达到或超过该温度时撤销本应用暂停请求，交回原厂温控。 */
+ /** 控制期间允许的温度上限；达到或超过该温度时撤销本应用暂停请求并锁定。 */
  public static final float MAX_CONTROL_TEMP_C = 50.0f;
 
  public enum State {
-  FACTORY, NORMAL_CHARGING, PAUSED, WAITING_POWER, NOT_AUTHORIZED, NOT_CPE, ERROR_RECOVERING
+  FACTORY, NORMAL_CHARGING, PAUSED, WAITING_POWER, NOT_AUTHORIZED, NOT_CPE, ERROR_RECOVERING, FAULT_LOCKED
  }
 
  public enum Fault { NONE, SENSOR, CONTROL, RELEASE, STATE_MISMATCH }
+
+ public static final class ResetResult {
+  public final boolean ok;
+  public final String error;
+  public final String message;
+
+  public ResetResult(boolean ok, String error, String message) {
+   this.ok = ok;
+   this.error = error == null ? "" : error;
+   this.message = message == null ? "" : message;
+  }
+ }
 
  public static String label(State state) {
   if (state == null) return "原厂充电管理";
@@ -33,8 +47,20 @@ public final class ChargeController {
    case NOT_AUTHORIZED: return "未获得控制权限";
    case NOT_CPE: return "未启用CPE模式";
    case ERROR_RECOVERING: return "控制异常，正在恢复";
+   case FAULT_LOCKED: return "安全故障已锁定";
    case FACTORY:
    default: return "原厂充电管理";
+  }
+ }
+
+ public static String faultLabel(Fault f) {
+  if (f == null || f == Fault.NONE) return "无";
+  switch (f) {
+   case SENSOR: return "电池读数/温度异常";
+   case CONTROL: return "暂停控制失败";
+   case RELEASE: return "恢复原厂充电失败";
+   case STATE_MISMATCH: return "控制状态不一致";
+   default: return f.name();
   }
  }
 
@@ -58,12 +84,21 @@ public final class ChargeController {
   }
  }
 
- /** 配置与上次有效决策的持久化抽象。 */
+ /** 配置、上次有效决策与安全故障锁存状态的持久化抽象。 */
  public interface Store {
   boolean chargeEnabled();
   void setChargeEnabled(boolean enabled);
   ChargePolicy.Decision loadDecision();
   void saveDecision(ChargePolicy.Decision decision);
+
+  default boolean safetyLocked() { return false; }
+  default void setSafetyLocked(boolean locked) {}
+  default Fault lockedFault() { return Fault.NONE; }
+  default void setLockedFault(Fault fault) {}
+  default String lockedReason() { return ""; }
+  default void setLockedReason(String reason) {}
+  default boolean lockedReleasePending() { return false; }
+  default void setLockedReleasePending(boolean pending) {}
  }
 
  private final ChargeBackend backend;
@@ -92,12 +127,30 @@ public final class ChargeController {
  private Fault fault = Fault.NONE;
  private String errorDetail = "";
 
+ // 持久化严重故障锁存状态
+ private boolean safetyLocked;
+ private Fault lockedFault = Fault.NONE;
+ private String lockedReason = "";
+ private boolean lockedReleasePending;
+
  public ChargeController(ChargeBackend backend, Store store) {
   this.backend = backend;
   this.store = store;
   this.enabled = store.chargeEnabled();
   this.decision = store.loadDecision();
-  if (!enabled) {
+  this.safetyLocked = store.safetyLocked();
+  this.lockedFault = store.lockedFault() == null ? Fault.NONE : store.lockedFault();
+  this.lockedReason = store.lockedReason() == null ? "" : store.lockedReason();
+  this.lockedReleasePending = store.lockedReleasePending();
+  if (this.safetyLocked) {
+   this.fault = this.lockedFault == Fault.NONE ? Fault.CONTROL : this.lockedFault;
+   this.errorDetail = this.lockedReason.isEmpty() ? "安全故障已锁定，已暂停智能充电控制" : this.lockedReason;
+   this.pausedActive = this.lockedReleasePending;
+   this.state = State.FAULT_LOCKED;
+   this.detail = this.lockedReleasePending
+    ? this.errorDetail + "（恢复原厂充电尚未确认，正在重试）"
+    : this.errorDetail;
+  } else if (!enabled) {
    this.decision = null;
    state = State.FACTORY;
    detail = label(state);
@@ -119,34 +172,34 @@ public final class ChargeController {
   if (!on) {
    decision = null;
    store.saveDecision(null);
-  } else if (decision == null && battery != null && battery.levelValid()) {
+  } else if (!safetyLocked && decision == null && battery != null && battery.levelValid()) {
    ChargePolicy.Evaluation ev = ChargePolicy.evaluate(null, battery.level);
    if (ev.valid) {
     decision = ev.decision;
     store.saveDecision(decision);
    }
   }
-  if (on) backendKnown = false;
+  if (on && !safetyLocked) backendKnown = false;
   reconcile(now, true);
  }
 
  public synchronized void setCpeActive(boolean active, long now) {
   if (cpeActive == active) return;
   cpeActive = active;
-  if (active) backendKnown = false;
+  if (active && !safetyLocked) backendKnown = false;
   reconcile(now, active);
  }
 
  public synchronized void setServiceAlive(boolean alive, long now) {
   if (serviceAlive == alive) return;
   serviceAlive = alive;
-  if (alive) backendKnown = false;
+  if (alive && !safetyLocked) backendKnown = false;
   reconcile(now, alive);
  }
 
  public synchronized void onBattery(Battery b, long now) {
   battery = b;
-  if (enabled && b != null && b.levelValid()) {
+  if (!safetyLocked && enabled && b != null && b.levelValid()) {
    ChargePolicy.Evaluation ev = ChargePolicy.evaluate(decision, b.level);
    if (ev.valid && (decision == null || ev.changed)) {
     decision = ev.decision;
@@ -160,6 +213,63 @@ public final class ChargeController {
   reconcile(now, true);
  }
 
+ /**
+  * 用户主动复位安全故障锁存。
+  * 仅在电池传感器读数合法、温度正常，且已回读确认原厂充电管理后才会解除锁定。
+  */
+ public synchronized ResetResult resetSafetyLock(long now) {
+  if (!safetyLocked) {
+   return new ResetResult(true, "", "当前未处于安全故障锁定状态");
+  }
+  if (battery == null || !battery.levelValid() || !battery.tempValid()) {
+   String msg = battery == null ? "等待电池读数正常后再复位"
+    : (!battery.levelValid() ? "电量读数仍异常（" + battery.level + "%），无法复位"
+    : "电池温度仍异常（" + String.format(java.util.Locale.US, "%.1f", battery.tempC) + "°C），无法复位");
+   return new ResetResult(false, "SENSOR_UNSAFE", msg);
+  }
+  // 复位前必须确认本服务未持有暂停控制（或已成功恢复原厂管理）
+  if (lockedReleasePending || pausedActive) {
+   if (!releaseBackend(now)) {
+    setLockedReleasePending(true);
+    updateLockedDetail(now);
+    return new ResetResult(false, "RELEASE_NOT_CONFIRMED", "尚未确认恢复原厂充电管理，无法复位");
+   }
+   setLockedReleasePending(false);
+  } else if (cpeActive && serviceAlive) {
+   ChargeBackend.Status q = safeQuery();
+   lastQueryAt = now;
+   lastLeaseUpdateAt = now;
+   backendKnown = true;
+   backendSupported = q.supported;
+   backendAvailable = q.supported && q.available;
+   backendDetail = q.detail;
+   leaseRemainingMs = q.leaseRemainingMs;
+   if (q.available && !q.foreign && q.paused) {
+    pausedActive = true;
+    if (!releaseBackend(now)) {
+     setLockedReleasePending(true);
+     updateLockedDetail(now);
+     return new ResetResult(false, "RELEASE_NOT_CONFIRMED", "检测到残留暂停且恢复失败，无法复位");
+    }
+   }
+  }
+  // 确认安全后清除锁存，并重置旧决策以便按当前电量重新评估
+  safetyLocked = false;
+  lockedFault = Fault.NONE;
+  lockedReason = "";
+  lockedReleasePending = false;
+  store.setSafetyLocked(false);
+  store.setLockedFault(Fault.NONE);
+  store.setLockedReason("");
+  store.setLockedReleasePending(false);
+  clearFault();
+  decision = null;
+  store.saveDecision(null);
+  backendKnown = false;
+  reconcile(now, true);
+  return new ResetResult(true, "", "已解除安全故障锁定");
+ }
+
  // ---------- 状态查询 ----------
 
  public synchronized State state() { return state; }
@@ -167,6 +277,14 @@ public final class ChargeController {
  public synchronized String detail() { return detail; }
  public synchronized Fault fault() { return fault; }
  public synchronized String errorDetail() { return errorDetail; }
+ public synchronized boolean safetyLocked() { return safetyLocked; }
+ public synchronized Fault lockedFault() { return lockedFault; }
+ public synchronized String lockedReason() { return lockedReason; }
+ public synchronized boolean lockedReleasePending() { return lockedReleasePending; }
+ public synchronized boolean canResetSafetyLock() {
+  if (!safetyLocked) return false;
+  return battery != null && battery.levelValid() && battery.tempValid();
+ }
  public synchronized boolean enabled() { return enabled; }
  public synchronized ChargePolicy.Decision decision() { return decision; }
  public synchronized boolean pausedActive() { return pausedActive; }
@@ -188,6 +306,9 @@ public final class ChargeController {
 
  /** 建议下一次低频核对间隔；<=0 表示无需定时器（等待广播或模式变化）。 */
  public synchronized long nextWakeMs(long now) {
+  if (safetyLocked) {
+   return lockedReleasePending ? ERROR_RETRY_MS : -1L;
+  }
   if (fault != Fault.NONE) return ERROR_RETRY_MS;
   if (!cpeActive || !serviceAlive) return -1L;
   if (!enabled) return VERIFY_INTERVAL_MS; // 仅 CPE 模式下的只读能力探测，不写节点
@@ -212,13 +333,24 @@ public final class ChargeController {
  // ---------- 状态机 ----------
 
  private void reconcile(long now, boolean forceQuery) {
+  // 故障锁存期间严禁自动解除或发起任何 PAUSE；若恢复尚未确认则仅重试释放/回读
+  if (safetyLocked) {
+   if (lockedReleasePending || pausedActive) {
+    if (releaseBackend(now)) {
+     setLockedReleasePending(false);
+    } else {
+     setLockedReleasePending(true);
+    }
+   }
+   updateLockedDetail(now);
+   return;
+  }
+
   boolean wantControl = enabled && cpeActive && serviceAlive;
 
   if (!wantControl) {
    if (pausedActive && !releaseBackend(now)) {
-    fault = Fault.RELEASE;
-    errorDetail = "恢复原厂充电失败，正在重试";
-    setState(State.ERROR_RECOVERING, errorDetail, now);
+    lockSafety(Fault.RELEASE, "恢复原厂充电失败，已锁定智能控制", true, now);
     return;
    }
    if (!enabled && cpeActive && serviceAlive) {
@@ -251,78 +383,31 @@ public final class ChargeController {
     clearFault();
     setState(State.NOT_CPE, "未启用CPE模式，原厂充电管理", now);
    } else {
-    // enabled && cpeActive && !serviceAlive：核心服务不在，不能接管/保持限制
+    // enabled && cpeActive && !serviceAlive：核心服务停止但未持有暂停时，不触发严重故障锁定
     clearFault();
     setState(State.ERROR_RECOVERING, "CPE核心服务未运行，已恢复原厂管理", now);
    }
    return;
   }
 
-  // 有效控制的条件：读数合法、温度在可控制范围
+  // 严重温度/传感器异常：立即撤销暂停并持久化锁定（温度回落也不会自动重新接管）
   if (battery == null || !battery.levelValid() || !battery.tempValid()) {
+   String reason = battery == null ? "等待电池读数"
+    : (!battery.levelValid() ? "电量读数异常（" + battery.level + "%），已锁定并恢复原厂管理"
+    : "电池温度异常（" + String.format(java.util.Locale.US, "%.1f", battery.tempC) + "°C），已锁定并恢复原厂管理");
+   if (battery == null && !pausedActive) {
+    // 刚启动尚未收到任何广播，属于等待状态，不视为严重故障
+    fault = Fault.NONE;
+    errorDetail = "";
+    setState(State.ERROR_RECOVERING, "等待电池读数", now);
+    return;
+   }
+   boolean releasePending = false;
    if (pausedActive && !releaseBackend(now)) {
-    fault = Fault.RELEASE;
-    errorDetail = "读数异常，恢复原厂充电失败，正在重试";
-    setState(State.ERROR_RECOVERING, errorDetail, now);
-    return;
+    releasePending = true;
    }
-   fault = Fault.SENSOR;
-   errorDetail = battery == null ? "等待电池读数"
-    : (!battery.levelValid() ? "电量读数异常（" + battery.level + "%），已恢复原厂管理"
-    : "电池温度异常（" + String.format(java.util.Locale.US, "%.1f", battery.tempC) + "°C），已恢复原厂管理");
-   setState(State.ERROR_RECOVERING, errorDetail, now);
+   lockSafety(Fault.SENSOR, reason, releasePending, now);
    return;
-  }
-  if (fault == Fault.SENSOR) {
-   fault = Fault.NONE;
-   errorDetail = "";
-  }
-
-  // 恢复路径：任何控制/释放/状态不一致故障，先查询并确认已回到原厂管理，再重新评估
-  if (fault != Fault.NONE) {
-   ChargeBackend.Status q = safeQuery();
-   lastQueryAt = now;
-   lastLeaseUpdateAt = now;
-   backendKnown = true;
-   backendSupported = q.supported;
-   backendAvailable = q.supported && q.available;
-   backendDetail = q.detail;
-   leaseRemainingMs = q.leaseRemainingMs;
-   if (!backendAvailable) {
-    if (pausedActive) {
-     fault = Fault.RELEASE;
-     errorDetail = "特权服务不可用，暂停状态未确认，正在重试恢复原厂充电";
-    } else if (fault != Fault.RELEASE) {
-     fault = Fault.CONTROL;
-     errorDetail = "特权服务不可用，等待恢复原厂充电确认";
-    } else {
-     errorDetail = "等待特权服务恢复并确认原厂充电";
-    }
-    setState(State.ERROR_RECOVERING, errorDetail, now);
-    return;
-   }
-   if (q.foreign) {
-    pausedActive = false;
-    clearFault();
-    backendDetail = "FOREIGN_PAUSE";
-    setState(State.NOT_AUTHORIZED, "检测到其他来源已暂停充电，保持现状，不覆盖", now);
-    return;
-   }
-   if (q.paused) {
-    pausedActive = true;
-    if (!releaseBackend(now)) {
-     fault = Fault.RELEASE;
-     errorDetail = "恢复原厂充电失败，正在重试";
-     setState(State.ERROR_RECOVERING, errorDetail, now);
-     return;
-    }
-    // 已写回 0 0 并回读确认，仍保留一次“正在恢复”状态，下一次核对/事件继续
-    setState(State.ERROR_RECOVERING, "已恢复到原厂充电，等待下一次核对", now);
-    return;
-   }
-   pausedActive = false;
-   clearFault();
-   // 继续按当前策略重新评估；此时后端已确认处于原厂管理
   }
 
   // 续约
@@ -339,16 +424,13 @@ public final class ChargeController {
     backendDetail = "";
    } else if (r != null && r.authoritative && !r.paused) {
     pausedActive = false;
-    fault = Fault.STATE_MISMATCH;
-    errorDetail = "暂停租约状态不一致，已恢复原厂管理";
     backendKnown = false;
-    setState(State.ERROR_RECOVERING, errorDetail, now);
+    lockSafety(Fault.STATE_MISMATCH, "暂停租约状态不一致（可能已被安全机制恢复），已锁定并交回原厂管理", false, now);
     return;
    } else {
-    fault = Fault.RELEASE;
-    errorDetail = "暂停续约失败，正在恢复原厂管理";
     backendKnown = false;
-    setState(State.ERROR_RECOVERING, errorDetail, now);
+    boolean releasePending = !releaseBackend(now);
+    lockSafety(Fault.RELEASE, "暂停续约失败，已锁定并尝试恢复原厂管理", releasePending, now);
     return;
    }
   }
@@ -366,13 +448,11 @@ public final class ChargeController {
    leaseRemainingMs = q.leaseRemainingMs;
    if (!backendAvailable) {
     if (pausedActive) {
-     fault = Fault.RELEASE;
-     errorDetail = "特权服务不可用，暂停状态未确认，正在恢复原厂管理";
-     setState(State.ERROR_RECOVERING, errorDetail, now);
+     lockSafety(Fault.RELEASE, "特权服务不可用，暂停状态未确认，已锁定并重试恢复原厂管理", true, now);
      return;
     }
-    fault = Fault.NONE;
-    errorDetail = "";
+    // 未持有暂停时的服务不可用属于正常无 Root/未启动降级，不触发严重故障锁定
+    clearFault();
     setState(State.NOT_AUTHORIZED, q.supported
      ? "未检测到特权充电服务，当前仅使用原厂充电管理"
      : "设备不兼容，已禁止底层充电控制", now);
@@ -387,31 +467,26 @@ public final class ChargeController {
     return;
    }
    if (q.paused && !pausedActive) {
-    // 残留暂停（可能来自上次进程/租约尚未过期）：先恢复原厂，再按当前策略重新评估
+    // 残留暂停（可能来自上次进程/租约尚未过期）：先恢复原厂，再锁定或继续
     pausedActive = true;
     if (!releaseBackend(now)) {
-     fault = Fault.RELEASE;
-     errorDetail = "检测到残留暂停，恢复原厂充电失败";
-     setState(State.ERROR_RECOVERING, errorDetail, now);
+     lockSafety(Fault.RELEASE, "检测到残留暂停，恢复原厂充电失败，已锁定", true, now);
      return;
     }
    } else if (!q.paused && pausedActive) {
     pausedActive = false;
-    fault = Fault.STATE_MISMATCH;
-    errorDetail = "检测到充电控制状态不一致，已恢复原厂管理";
-    setState(State.ERROR_RECOVERING, errorDetail, now);
+    lockSafety(Fault.STATE_MISMATCH, "检测到充电控制状态不一致，已锁定并交回原厂管理", false, now);
     return;
    }
   }
 
-  // 外电不在线：不保持暂停请求，等待重新插入后按上一次有效决策重新评估
+  // 外电不在线：正常事件，撤销本应用暂停但不触发严重故障锁定
   if (!battery.externalPower) {
    if (pausedActive && !releaseBackend(now)) {
-    fault = Fault.RELEASE;
-    errorDetail = "外部供电中断，撤销暂停失败，正在重试";
-    setState(State.ERROR_RECOVERING, errorDetail, now);
+    lockSafety(Fault.RELEASE, "外部供电中断，撤销暂停失败，已锁定", true, now);
     return;
    }
+   clearFault();
    setState(State.WAITING_POWER, "等待外部供电", now);
    return;
   }
@@ -428,6 +503,7 @@ public final class ChargeController {
   boolean wantPause = decision == ChargePolicy.Decision.PAUSE;
   if (wantPause) {
    if (pausedActive) {
+    clearFault();
     setState(State.PAUSED, "已暂停充电", now);
     return;
    }
@@ -442,33 +518,58 @@ public final class ChargeController {
     backendAvailable = true;
     backendSupported = true;
     backendDetail = "";
+    clearFault();
     setState(State.PAUSED, "已暂停充电", now);
     return;
    }
-   // 暂停失败：尝试恢复原厂（即使失败也保持错误状态并低频重试）
+   // 暂停失败：立即尝试撤销并回读，进入故障锁定（禁止自动反复重试 PAUSE）
    boolean mayPaused = r != null && r.authoritative && r.paused;
    pausedActive = mayPaused;
    boolean released = releaseBackend(now);
    if (!released && pausedActive) {
-    fault = Fault.RELEASE;
-    errorDetail = "暂停充电失败且撤销结果未确认，正在恢复原厂管理";
+    lockSafety(Fault.RELEASE, "暂停充电失败且撤销结果未确认，已锁定并重试恢复原厂管理", true, now);
    } else {
     pausedActive = false;
-    fault = Fault.CONTROL;
-    errorDetail = "暂停充电失败，已恢复原厂管理，正在重试";
+    lockSafety(Fault.CONTROL, "暂停充电失败，已恢复原厂管理并锁定", false, now);
    }
-   setState(State.ERROR_RECOVERING, errorDetail, now);
    return;
   }
 
   // 决策为 ALLOW：释放任何本应用暂停请求
   if (pausedActive && !releaseBackend(now)) {
-   fault = Fault.RELEASE;
-   errorDetail = "撤销暂停失败，正在恢复原厂管理";
-   setState(State.ERROR_RECOVERING, errorDetail, now);
+   lockSafety(Fault.RELEASE, "撤销暂停失败，已锁定并重试恢复原厂管理", true, now);
    return;
   }
+  clearFault();
   setState(State.NORMAL_CHARGING, "正常充电", now);
+ }
+
+ private void lockSafety(Fault f, String reason, boolean releasePending, long now) {
+  safetyLocked = true;
+  lockedFault = f == null ? Fault.CONTROL : f;
+  lockedReason = reason == null ? "安全故障已锁定" : reason;
+  lockedReleasePending = releasePending;
+  fault = lockedFault;
+  errorDetail = lockedReason;
+  store.setSafetyLocked(true);
+  store.setLockedFault(lockedFault);
+  store.setLockedReason(lockedReason);
+  store.setLockedReleasePending(lockedReleasePending);
+  updateLockedDetail(now);
+ }
+
+ private void setLockedReleasePending(boolean pending) {
+  if (lockedReleasePending == pending) return;
+  lockedReleasePending = pending;
+  store.setLockedReleasePending(pending);
+ }
+
+ private void updateLockedDetail(long now) {
+  String msg = lockedReason.isEmpty() ? "安全故障已锁定，已暂停智能充电控制" : lockedReason;
+  if (lockedReleasePending) {
+   msg = msg + "（恢复原厂充电尚未确认，正在重试）";
+  }
+  setState(State.FAULT_LOCKED, msg, now);
  }
 
  // ---------- 后端操作封装 ----------

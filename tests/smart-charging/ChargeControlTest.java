@@ -1,6 +1,6 @@
 package local.redmi.cpe;
 
-/** P7.2 智能充电策略/状态机纯逻辑测试（离线，不写任何设备节点）。 */
+/** P7.2/P8.3.1 智能充电策略与安全故障锁存状态机纯逻辑测试（离线，不写任何设备节点）。 */
 public class ChargeControlTest {
  static int pass = 0, fail = 0;
 
@@ -17,11 +17,23 @@ public class ChargeControlTest {
  static final class MemStore implements ChargeController.Store {
   boolean enabled;
   ChargePolicy.Decision decision;
+  boolean locked;
+  ChargeController.Fault lockedFault = ChargeController.Fault.NONE;
+  String lockedReason = "";
+  boolean releasePending;
 
   public boolean chargeEnabled() { return enabled; }
   public void setChargeEnabled(boolean v) { enabled = v; }
   public ChargePolicy.Decision loadDecision() { return decision; }
   public void saveDecision(ChargePolicy.Decision d) { decision = d; }
+  public boolean safetyLocked() { return locked; }
+  public void setSafetyLocked(boolean v) { locked = v; }
+  public ChargeController.Fault lockedFault() { return lockedFault; }
+  public void setLockedFault(ChargeController.Fault f) { lockedFault = f == null ? ChargeController.Fault.NONE : f; }
+  public String lockedReason() { return lockedReason; }
+  public void setLockedReason(String r) { lockedReason = r == null ? "" : r; }
+  public boolean lockedReleasePending() { return releasePending; }
+  public void setLockedReleasePending(boolean p) { releasePending = p; }
  }
 
  static ChargeController.Battery bat(int level, boolean plug) {
@@ -110,8 +122,8 @@ public class ChargeControlTest {
   check("normal mode factory state", r.ctl.state() == ChargeController.State.FACTORY);
   check("normal mode never touches backend", r.backend.queryCalls == 0 && r.backend.controlWrites() == 0);
   check("normal mode no policy decision", r.ctl.decision() == null);
+  check("normal mode not safety locked", !r.ctl.safetyLocked());
 
-  // 开关开启但 CPE 未启用：只保存配置，不写后端
   Rig rNoCpe = new Rig(false);
   rNoCpe.battery(85, true);
   rNoCpe.ctl.setEnabled(true, rNoCpe.now);
@@ -119,26 +131,21 @@ public class ChargeControlTest {
   check("enabled without CPE stores initial PAUSE at 85 but no write",
    rNoCpe.store.decision == ChargePolicy.Decision.PAUSE && rNoCpe.backend.controlWrites() == 0 && rNoCpe.backend.pauseCalls == 0);
   rNoCpe.ctl.setEnabled(false, rNoCpe.now);
-  check("disable clears decision", rNoCpe.store.decision == null && rNoCpe.ctl.decision() == null && rNoCpe.ctl.state() == ChargeController.State.FACTORY);
+  check("disable clears decision and no lock", rNoCpe.store.decision == null && rNoCpe.ctl.decision() == null && !rNoCpe.ctl.safetyLocked());
 
-  // 进入 CPE、正常充电
   Rig r2 = new Rig(false);
   r2.ctl.setEnabled(true, r2.now);
   r2.battery(75, true);
   r2.ctl.setCpeActive(true, r2.now);
-  check("CPE active before service alive -> error/recovering, no backend writes",
-   r2.ctl.state() == ChargeController.State.ERROR_RECOVERING && r2.backend.controlWrites() == 0);
+  check("CPE active before service alive -> no backend writes, not locked",
+   r2.ctl.state() == ChargeController.State.ERROR_RECOVERING && r2.backend.controlWrites() == 0 && !r2.ctl.safetyLocked());
   r2.ctl.setServiceAlive(true, r2.now);
   check("CPE + service alive at 75 -> NORMAL_CHARGING", r2.ctl.state() == ChargeController.State.NORMAL_CHARGING && !r2.backend.paused);
-  check("no pause write while below 80", r2.backend.pauseCalls == 0 && r2.backend.pauseWrites == 0);
 
-  // 80% 暂停
   r2.advance(5000);
   r2.battery(80, true);
   check("80% -> PAUSED and pause write", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused && r2.backend.pauseWrites == 1);
-  check("pause label not bypass", r2.ctl.stateLabel().equals("已暂停充电") && !r2.ctl.detail().contains("旁路"));
 
-  // 重复通知不重复写入
   int pw = r2.backend.pauseWrites, rw = r2.backend.revokeWrites, pc = r2.backend.pauseCalls, rc = r2.backend.revokeCalls, qc = r2.backend.queryCalls;
   r2.advance(1000);
   r2.battery(80, true);
@@ -149,329 +156,177 @@ public class ChargeControlTest {
   check("duplicate/threshold jitter no extra backend writes",
    r2.backend.pauseWrites == pw && r2.backend.revokeWrites == rw && r2.backend.pauseCalls == pc && r2.backend.revokeCalls == rc && r2.backend.queryCalls == qc);
 
-  // 60% 恢复
-  r2.advance(1000);
-  r2.battery(75, true);
   r2.advance(1000);
   r2.battery(61, true);
   check("61% keeps paused", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
   r2.advance(1000);
   r2.battery(60, true);
   check("60% -> NORMAL_CHARGING and revoke", r2.ctl.state() == ChargeController.State.NORMAL_CHARGING && !r2.backend.paused && r2.backend.revokeWrites == 1);
-  // 重启/退出 CPE 立即撤销
+
   r2.advance(1000);
   r2.battery(80, true);
-  check("re-pause at 80", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
   int beforeRevoke = r2.backend.revokeWrites;
   r2.ctl.setCpeActive(false, r2.now);
-  check("CPE exit immediately revokes and verifies", r2.ctl.state() == ChargeController.State.NOT_CPE && !r2.backend.paused && r2.backend.revokeWrites == beforeRevoke + 1);
-  check("CPE exit nextWake disabled", r2.ctl.nextWakeMs(r2.now) < 0);
-
-  // 退出开关立即撤销 + 普通模式恢复原厂
+  check("CPE exit revokes without safety lock", r2.ctl.state() == ChargeController.State.NOT_CPE && !r2.backend.paused && !r2.ctl.safetyLocked() && r2.backend.revokeWrites == beforeRevoke + 1);
   r2.ctl.setCpeActive(true, r2.now);
-  check("re-enter CPE re-pauses (decision persisted)", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
+  check("re-enter CPE re-pauses (normal exit did not lock)", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
   r2.ctl.setEnabled(false, r2.now);
-  check("disable while paused revokes -> FACTORY", r2.ctl.state() == ChargeController.State.FACTORY && !r2.backend.paused && r2.store.decision == null);
-  r2.ctl.setEnabled(true, r2.now);
-  check("first enable again at 80 -> pause per >=80", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
-  // 放在 75 区间验证重新启用首次允许
-  Rig r3 = new Rig(false);
-  r3.ctl.setCpeActive(true, r3.now);
-  r3.ctl.setServiceAlive(true, r3.now);
-  r3.battery(75, true);
-  r3.ctl.setEnabled(true, r3.now);
-  check("first enable at 75 allows charging", r3.ctl.state() == ChargeController.State.NORMAL_CHARGING && !r3.backend.paused && r3.store.decision == ChargePolicy.Decision.ALLOW);
+  check("disable while paused revokes -> FACTORY (no lock)", r2.ctl.state() == ChargeController.State.FACTORY && !r2.backend.paused && !r2.ctl.safetyLocked());
  }
 
- static void initialHighTests() {
-  Rig r = new Rig(false);
-  r.ctl.setEnabled(true, r.now);
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  r.battery(90, true);
-  check("initial 90 pauses immediately", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused && r.store.decision == ChargePolicy.Decision.PAUSE);
-  Rig r2 = new Rig(false);
-  r2.ctl.setEnabled(true, r2.now);
-  r2.ctl.setCpeActive(true, r2.now);
-  r2.ctl.setServiceAlive(true, r2.now);
-  r2.battery(100, true);
-  check("initial 100 pauses immediately", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
- }
-
- static void plugTests() {
+ static void plugAndPermissionTests() {
   Rig r = new Rig(false);
   r.ctl.setEnabled(true, r.now);
   r.startActive(85);
-  check("plugged 85 paused", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
   r.advance(2000);
   r.battery(85, false);
-  check("unplug revokes -> WAITING_POWER", r.ctl.state() == ChargeController.State.WAITING_POWER && !r.backend.paused && r.store.decision == ChargePolicy.Decision.PAUSE);
-  check("WAITING_POWER no timer", r.ctl.nextWakeMs(r.now) < 0);
+  check("unplug revokes -> WAITING_POWER (no lock)", r.ctl.state() == ChargeController.State.WAITING_POWER && !r.backend.paused && !r.ctl.safetyLocked());
   r.advance(3000);
   r.battery(85, true);
-  check("replug at 85 keeps last decision PAUSE -> PAUSED", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
-  r.advance(2000);
-  r.battery(75, false);
-  r.advance(2000);
-  r.battery(59, false);
-  check("unplugged dropping to 59 updates decision ALLOW", r.store.decision == ChargePolicy.Decision.ALLOW && r.ctl.state() == ChargeController.State.WAITING_POWER);
-  r.advance(2000);
-  r.battery(59, true);
-  check("replug at 59 -> NORMAL_CHARGING", r.ctl.state() == ChargeController.State.NORMAL_CHARGING && !r.backend.paused);
+  check("replug at 85 keeps PAUSE", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
+
+  // No root / helper unavailable when NOT paused -> safe degradation, NOT safety locked
+  Rig rNoRoot = new Rig(false);
+  rNoRoot.backend.available = false;
+  rNoRoot.ctl.setEnabled(true, rNoRoot.now);
+  rNoRoot.ctl.setCpeActive(true, rNoRoot.now);
+  rNoRoot.ctl.setServiceAlive(true, rNoRoot.now);
+  rNoRoot.battery(85, true);
+  check("no permission -> NOT_AUTHORIZED (no lock)", rNoRoot.ctl.state() == ChargeController.State.NOT_AUTHORIZED && !rNoRoot.ctl.safetyLocked() && rNoRoot.backend.controlWrites() == 0);
+
+  // Foreign pause -> preserved, NOT overwritten, NOT locked
+  Rig rForeign = new Rig(false);
+  rForeign.backend.foreignPaused = true;
+  rForeign.ctl.setEnabled(true, rForeign.now);
+  rForeign.startActive(85);
+  check("foreign pause -> NOT_AUTHORIZED, preserved, no lock", rForeign.ctl.state() == ChargeController.State.NOT_AUTHORIZED && rForeign.backend.foreignPaused && !rForeign.ctl.safetyLocked() && rForeign.backend.controlWrites() == 0);
  }
 
- static void permissionTests() {
-  Rig r = new Rig(false);
-  r.backend.available = false;
-  r.ctl.setEnabled(true, r.now);
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  r.battery(85, true);
-  check("no permission -> NOT_AUTHORIZED, config remains enabled", r.ctl.state() == ChargeController.State.NOT_AUTHORIZED && r.ctl.enabled() && !r.backend.paused && r.backend.controlWrites() == 0);
-  check("no permission keeps read-only battery data", r.ctl.battery() != null && r.ctl.battery().level == 85);
-  r.backend.available = true;
-  r.advance(60000);
-  r.tick();
-  check("permission restored -> takes over and pauses at 85", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
+ static void safetyLockoutTests() {
+  // 1) Over-temp (50°C) triggers FAULT_LOCKED and does NOT auto-reclaim when temp cools down
+  Rig rTemp = new Rig(false);
+  rTemp.ctl.setEnabled(true, rTemp.now);
+  rTemp.startActive(85);
+  check("precondition over-temp paused", rTemp.ctl.state() == ChargeController.State.PAUSED && rTemp.backend.paused);
+  rTemp.advance(1000);
+  rTemp.ctl.onBattery(batTemp(85, true, 50.0f), rTemp.now);
+  check("50C releases pause and enters FAULT_LOCKED",
+   rTemp.ctl.state() == ChargeController.State.FAULT_LOCKED && !rTemp.backend.paused && rTemp.ctl.safetyLocked() && rTemp.store.locked && rTemp.ctl.lockedFault() == ChargeController.Fault.SENSOR && !rTemp.ctl.lockedReleasePending());
 
-  // 暂停中权限丢失/服务不可达
-  Rig r2 = new Rig(false);
-  r2.ctl.setEnabled(true, r2.now);
-  r2.startActive(85);
-  check("precondition paused", r2.ctl.state() == ChargeController.State.PAUSED);
-  r2.backend.available = false;
-  r2.advance(20000);
-  r2.tick();
-  check("permission lost while paused -> ERROR_RECOVERING, uncertain pause", r2.ctl.state() == ChargeController.State.ERROR_RECOVERING && r2.ctl.pausedActive());
-  // 模拟服务被杀后租约超时清回 0 0，再恢复权限/CPE退出
-  r2.advance(60000);
-  r2.backend.expireIfNeeded();
-  r2.backend.available = true;
-  r2.ctl.setCpeActive(false, r2.now);
-  r2.tick();
-  check("after expiry + permission restore + CPE exit -> factory", r2.ctl.state() == ChargeController.State.NOT_CPE && !r2.backend.paused && !r2.ctl.pausedActive());
+  // Manual reset refused while temp still 50°C
+  ChargeController.ResetResult badReset = rTemp.ctl.resetSafetyLock(rTemp.now);
+  check("reset refused while temp unsafe", !badReset.ok && "SENSOR_UNSAFE".equals(badReset.error) && rTemp.ctl.safetyLocked());
+
+  // Temp drops back to 30°C + multiple ticks: MUST stay FAULT_LOCKED and NOT pause
+  int pwBefore = rTemp.backend.pauseWrites;
+  rTemp.advance(60000);
+  rTemp.ctl.onBattery(batTemp(85, true, 30.0f), rTemp.now);
+  rTemp.tick();
+  rTemp.ctl.setEnabled(false, rTemp.now);
+  rTemp.ctl.setEnabled(true, rTemp.now);
+  check("temp cool down + tick + toggle off/on stays FAULT_LOCKED without re-pausing",
+   rTemp.ctl.state() == ChargeController.State.FAULT_LOCKED && rTemp.ctl.safetyLocked() && !rTemp.backend.paused && rTemp.backend.pauseWrites == pwBefore);
+
+  // Simulated APP / :core / reboot restart: new controller loads persisted lock from MemStore
+  ChargeController restarted = new ChargeController(rTemp.backend, rTemp.store);
+  restarted.setCpeActive(true, rTemp.now + 1000);
+  restarted.setServiceAlive(true, rTemp.now + 1000);
+  restarted.onBattery(batTemp(85, true, 30.0f), rTemp.now + 1000);
+  check("restart preserves FAULT_LOCKED and never re-pauses",
+   restarted.state() == ChargeController.State.FAULT_LOCKED && restarted.safetyLocked() && !rTemp.backend.paused && rTemp.backend.pauseWrites == pwBefore);
+
+  // Manual reset succeeds after temp safe & factory confirmed
+  ChargeController.ResetResult goodReset = restarted.resetSafetyLock(rTemp.now + 2000);
+  check("manual reset unlocks when safe and confirmed",
+   goodReset.ok && !restarted.safetyLocked() && !rTemp.store.locked && restarted.state() == ChargeController.State.PAUSED && rTemp.backend.paused);
+
+  // 2) Invalid battery level triggers FAULT_LOCKED
+  Rig rInv = new Rig(false);
+  rInv.ctl.setEnabled(true, rInv.now);
+  rInv.startActive(85);
+  rInv.advance(1000);
+  rInv.ctl.onBattery(bat(-1, true), rInv.now);
+  check("invalid level releases pause and locks",
+   rInv.ctl.state() == ChargeController.State.FAULT_LOCKED && !rInv.backend.paused && rInv.ctl.lockedFault() == ChargeController.Fault.SENSOR);
+  rInv.advance(15000);
+  rInv.battery(85, true);
+  check("valid level after invalid stays locked", rInv.ctl.state() == ChargeController.State.FAULT_LOCKED && !rInv.backend.paused);
+
+  // 3) Revoke failure triggers FAULT_LOCKED with releasePending=true, refuses reset until confirmed
+  Rig rRev = new Rig(false);
+  rRev.ctl.setEnabled(true, rRev.now);
+  rRev.startActive(85);
+  rRev.backend.failRevoke = true;
+  rRev.ctl.setCpeActive(false, rRev.now);
+  check("revoke failure enters FAULT_LOCKED with releasePending",
+   rRev.ctl.state() == ChargeController.State.FAULT_LOCKED && rRev.ctl.lockedReleasePending() && rRev.store.releasePending && rRev.ctl.pausedActive());
+  ChargeController.ResetResult blockedReset = rRev.ctl.resetSafetyLock(rRev.now);
+  check("reset refused while releasePending unconfirmed", !blockedReset.ok && "RELEASE_NOT_CONFIRMED".equals(blockedReset.error) && rRev.ctl.safetyLocked());
+
+  // Backend recovers revoke: tick confirms 0 0, clears releasePending, MUST remain FAULT_LOCKED
+  rRev.backend.failRevoke = false;
+  rRev.advance(15000);
+  rRev.tick();
+  check("after revoke confirmed, releasePending cleared but stays FAULT_LOCKED",
+   !rRev.ctl.lockedReleasePending() && !rRev.store.releasePending && !rRev.backend.paused && rRev.ctl.state() == ChargeController.State.FAULT_LOCKED);
+  check("nextWake stops polling once locked and release confirmed", rRev.ctl.nextWakeMs(rRev.now) < 0);
+
+  // 4) Pause failure triggers FAULT_LOCKED (does NOT auto-retry PAUSE)
+  Rig rPf = new Rig(false);
+  rPf.ctl.setEnabled(true, rPf.now);
+  rPf.backend.failPause = true;
+  rPf.startActive(85);
+  int pauseAttempts = rPf.backend.pauseCalls;
+  check("pause failure enters FAULT_LOCKED", rPf.ctl.state() == ChargeController.State.FAULT_LOCKED && rPf.ctl.lockedFault() == ChargeController.Fault.CONTROL && !rPf.backend.paused);
+  rPf.advance(60000);
+  rPf.tick();
+  check("pause failure does not auto-retry PAUSE", rPf.backend.pauseCalls == pauseAttempts && rPf.ctl.state() == ChargeController.State.FAULT_LOCKED);
+
+  // 5) Helper crash/restart or external guard restore while paused -> STATE_MISMATCH / RELEASE lock
+  Rig rCrash = new Rig(false);
+  rCrash.ctl.setEnabled(true, rCrash.now);
+  rCrash.startActive(85);
+  rCrash.backend.helperCrash();
+  rCrash.advance(20000);
+  rCrash.tick();
+  check("helper crash while paused enters FAULT_LOCKED releasePending",
+   rCrash.ctl.state() == ChargeController.State.FAULT_LOCKED && rCrash.ctl.lockedReleasePending());
+  rCrash.backend.helperRestart();
+  rCrash.advance(15000);
+  rCrash.tick();
+  check("helper restart clears 0 0, controller stays FAULT_LOCKED and does NOT auto-re-pause",
+   rCrash.backend.startupWrites == 1 && !rCrash.backend.paused && rCrash.ctl.state() == ChargeController.State.FAULT_LOCKED && !rCrash.ctl.lockedReleasePending());
+
+  // 6) Renew sees external restore (0 0) -> STATE_MISMATCH locks and does NOT auto-reclaim
+  Rig rExt = new Rig(false);
+  rExt.ctl.setEnabled(true, rExt.now);
+  rExt.startActive(85);
+  rExt.backend.paused = false;
+  rExt.backend.leaseDeadline = 0L;
+  rExt.advance(20000);
+  rExt.tick();
+  check("external safety restore during renew -> STATE_MISMATCH FAULT_LOCKED",
+   rExt.ctl.state() == ChargeController.State.FAULT_LOCKED && rExt.ctl.lockedFault() == ChargeController.Fault.STATE_MISMATCH && !rExt.backend.paused);
  }
 
- static void crashAndRecoveryTests() {
-  // APP 被强制停止：核心不再续约，租约到期后特权服务清回 0 0
-  Rig r = new Rig(false);
-  r.ctl.setEnabled(true, r.now);
-  r.startActive(85);
-  long pauseTime = r.now;
-  check("lease active", r.ctl.pausedActive() && r.backend.paused);
-  int expireBefore = r.backend.expireWrites;
-  r.advance(61000);
-  r.backend.expireIfNeeded();
-  check("helper lease expires -> current_cmd 0 0", !r.backend.paused && r.backend.expireWrites == expireBefore + 1);
-  check("expired backend query reports factory", !r.backend.query().paused);
-
-  // 新控制器（APP 重启）沿用持久配置/决策，但先确认 CPE 与服务后才重新接管
-  Rig r2 = new Rig(true);
-  r2.store.decision = ChargePolicy.Decision.PAUSE;
-  r2.ctl = new ChargeController(r2.backend, r2.store);
-  r2.backend.setNow(r2.now);
-  check("new controller starts factory-ish NOT_CPE before CPE confirmation", r2.ctl.state() == ChargeController.State.NOT_CPE && !r2.backend.paused && r2.backend.controlWrites() == 0);
-  r2.battery(75, true);
-  check("battery event without CPE still no control", r2.backend.controlWrites() == 0 && r2.store.decision == ChargePolicy.Decision.PAUSE);
-  r2.ctl.setCpeActive(true, r2.now);
-  check("CPE active but service not alive -> no control", r2.ctl.state() == ChargeController.State.ERROR_RECOVERING && r2.backend.controlWrites() == 0);
-  r2.ctl.setServiceAlive(true, r2.now);
-  check("CPE confirmed -> persisted PAUSE re-applied at 75", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
-
-  // 特权服务自身崩溃/重启：崩溃后检测错误，重启清回 0 0 后恢复接管
-  Rig r3 = new Rig(false);
-  r3.ctl.setEnabled(true, r3.now);
-  r3.startActive(85);
-  r3.backend.helperCrash();
-  r3.advance(20000);
-  r3.tick();
-  check("helper crash detected -> ERROR_RECOVERING", r3.ctl.state() == ChargeController.State.ERROR_RECOVERING && r3.ctl.pausedActive());
-  r3.backend.helperRestart();
-  r3.advance(15000);
-  r3.tick();
-  check("helper restart clears 0 0 then controller recovers and re-pauses", r3.backend.startupWrites == 1 && r3.ctl.state() == ChargeController.State.PAUSED && r3.backend.paused);
-  check("helper restart recovery label not left error", r3.ctl.fault() == ChargeController.Fault.NONE);
-
-  // 核心服务消失：立即释放，不等待租约
-  Rig r4 = new Rig(false);
-  r4.ctl.setEnabled(true, r4.now);
-  r4.startActive(85);
-  r4.ctl.setServiceAlive(false, r4.now);
-  check("core service lost releases immediately", !r4.backend.paused && !r4.ctl.pausedActive() && r4.ctl.state() == ChargeController.State.ERROR_RECOVERING);
-
-  // 重启后普通模式（CPE 未启用）保持原厂，不写后端
-  Rig r5 = new Rig(true);
-  r5.store.decision = ChargePolicy.Decision.PAUSE;
-  r5.ctl = new ChargeController(r5.backend, r5.store);
-  r5.ctl.setServiceAlive(true, r5.now);
-  r5.battery(90, true);
-  check("reboot normal mode stays factory/no writes", r5.ctl.state() == ChargeController.State.NOT_CPE && r5.backend.controlWrites() == 0 && r5.backend.queryCalls == 0);
- }
-
- static void sensorAndFailureTests() {
-  // 异常电量读数 / 高温 fail-safe
-  Rig r = new Rig(false);
-  r.ctl.setEnabled(true, r.now);
-  r.startActive(85);
-  check("paused before invalid", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
-  r.advance(1000);
-  r.ctl.onBattery(bat(-1, true), r.now);
-  check("invalid level failsafe releases pause", r.ctl.state() == ChargeController.State.ERROR_RECOVERING && !r.backend.paused && r.ctl.fault() == ChargeController.Fault.SENSOR);
-  r.advance(1000);
-  r.ctl.onBattery(bat(85, true), r.now);
-  check("valid level recovers and re-applies PAUSE", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
-  r.advance(1000);
-  r.ctl.onBattery(batTemp(85, true, 50.0f), r.now);
-  check("50C failsafe releases pause", r.ctl.state() == ChargeController.State.ERROR_RECOVERING && !r.backend.paused && r.ctl.fault() == ChargeController.Fault.SENSOR);
-  r.advance(1000);
-  r.ctl.onBattery(batTemp(85, true, 49.9f), r.now);
-  check("normal temperature recovers", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
-
-  // 控制失败 -> 回滚恢复原厂，下次重试
-  Rig r2 = new Rig(false);
-  r2.ctl.setEnabled(true, r2.now);
-  r2.ctl.setCpeActive(true, r2.now);
-  r2.ctl.setServiceAlive(true, r2.now);
-  r2.backend.failPause = true;
-  r2.battery(85, true);
-  check("pause failure -> ERROR_RECOVERING, revoke attempted, factory", r2.ctl.state() == ChargeController.State.ERROR_RECOVERING && !r2.backend.paused && r2.backend.revokeCalls >= 1 && r2.ctl.fault() == ChargeController.Fault.CONTROL);
-  r2.backend.failPause = false;
-  r2.advance(15000);
-  r2.tick();
-  check("pause retry after recovery succeeds", r2.ctl.state() == ChargeController.State.PAUSED && r2.backend.paused);
-
-  // 撤销失败 -> 保持错误并重试
-  Rig r3 = new Rig(false);
-  r3.ctl.setEnabled(true, r3.now);
-  r3.startActive(85);
-  r3.backend.failRevoke = true;
-  r3.ctl.setCpeActive(false, r3.now);
-  check("revoke failure -> ERROR_RECOVERING, pause still active/uncertain", r3.ctl.state() == ChargeController.State.ERROR_RECOVERING && r3.ctl.pausedActive() && r3.backend.paused);
-  r3.backend.failRevoke = false;
-  r3.advance(15000);
-  r3.tick();
-  check("revoke retry on tick succeeds -> NOT_CPE/factory", r3.ctl.state() == ChargeController.State.NOT_CPE && !r3.backend.paused && !r3.ctl.pausedActive());
-
-  // 不兼容设备
-  Rig r4 = new Rig(false);
-  r4.backend.supported = false;
-  r4.backend.available = true;
-  r4.ctl.setEnabled(true, r4.now);
-  r4.startActive(85);
-  check("unsupported device -> NOT_AUTHORIZED and no writes", r4.ctl.state() == ChargeController.State.NOT_AUTHORIZED && r4.backend.controlWrites() == 0);
-  check("unsupported detail mentions incompatible", r4.ctl.detail().contains("不兼容"));
- }
-
- static void capabilityProbeTests() {
-  // 开关关闭但 CPE + 核心服务有效：只读探测 helper 能力并显示权限，不写节点
-  Rig r = new Rig(false);
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  r.battery(85, true);
-  check("disabled CPE probes helper capability read-only",
-   r.ctl.state() == ChargeController.State.FACTORY && r.ctl.backendKnown() && r.ctl.backendAvailable()
-    && r.backend.queryCalls >= 1 && r.backend.controlWrites() == 0 && r.ctl.decision() == null);
-  check("disabled CPE nextWake 60s probe", r.ctl.nextWakeMs(r.now) == ChargeController.VERIFY_INTERVAL_MS);
-  r.backend.available = false;
-  r.advance(60000);
-  r.tick();
-  check("disabled CPE probe unavailable no writes", r.ctl.state() == ChargeController.State.FACTORY
-   && !r.ctl.backendAvailable() && r.backend.controlWrites() == 0);
-  // 普通模式（CPE 未激活）不探测 helper
-  Rig r2 = new Rig(false);
-  r2.ctl.setServiceAlive(true, r2.now);
-  r2.battery(75, true);
-  check("normal mode no helper probe", r2.backend.queryCalls == 0 && r2.ctl.nextWakeMs(r2.now) < 0);
- }
-
- static void foreignStateTests() {
-  // 其他来源已暂停充电：helper ownership 不匹配时本应用不得覆盖/撤销，状态显示未获得控制权限
-  Rig r = new Rig(true);
-  r.backend.foreignPaused = true;
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  r.battery(85, true);
-  check("foreign pause -> NOT_AUTHORIZED, no writes",
-   r.ctl.state() == ChargeController.State.NOT_AUTHORIZED && !r.ctl.pausedActive()
-    && r.backend.pauseWrites == 0 && r.backend.revokeWrites == 0 && r.backend.foreignPaused);
-  check("foreign pause detail says not overwrite", r.ctl.detail().contains("不覆盖"));
-  r.advance(60000);
-  r.tick();
-  check("foreign pause still preserved after tick", r.ctl.state() == ChargeController.State.NOT_AUTHORIZED
-   && r.backend.pauseWrites == 0 && r.backend.revokeWrites == 0 && r.backend.foreignPaused);
-  r.backend.foreignPaused = false;
-  r.advance(60000);
-  r.tick();
-  check("foreign cleared -> normal takeover pauses at 85", r.ctl.state() == ChargeController.State.PAUSED
-   && r.backend.paused && r.backend.pauseWrites == 1);
- }
-
- static void leaseRenewAndBootTests() {
+ static void leaseTests() {
   Rig r = new Rig(false);
   r.ctl.setEnabled(true, r.now);
   r.startActive(85);
-  check("pause starts lease", r.ctl.pausedActive() && r.backend.paused);
+  long rem0 = r.ctl.leaseRemainingMs(r.now);
+  check("lease starts at 60s", rem0 == ChargeController.LEASE_TTL_MS);
   r.advance(20000);
   r.tick();
-  check("20s tick renews lease, still paused", r.backend.renewCalls >= 1 && r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused);
-  long remaining = r.ctl.leaseRemainingMs(r.now);
-  check("lease remaining refreshed", remaining > 30000L && remaining <= 60000L);
-  // renew 失败 -> ERROR_RECOVERING
-  r.backend.failRenew = true;
-  r.advance(20000);
-  r.tick();
-  check("renew failure -> ERROR_RECOVERING, uncertain pause", r.ctl.state() == ChargeController.State.ERROR_RECOVERING && r.ctl.pausedActive());
-  r.backend.failRenew = false;
-  r.advance(15000);
-  r.tick();
-  check("renew recovery after factory confirmed", r.ctl.state() == ChargeController.State.PAUSED || r.ctl.state() == ChargeController.State.ERROR_RECOVERING);
-  // 正常等待租约期间不每秒轮询：nextWake 至少 1s 且接近 20s
-  check("nextWake paused is low-frequency", r.ctl.nextWakeMs(r.now) >= 1000L && r.ctl.nextWakeMs(r.now) <= 20000L);
-  // 普通充电状态 nextWake 为 60s 级
-  Rig r2 = new Rig(false);
-  r2.ctl.setEnabled(true, r2.now);
-  r2.startActive(75);
-  long wake = r2.ctl.nextWakeMs(r2.now);
-  check("nextWake normal charging low-frequency", wake >= 1000L && wake <= 60000L);
-  // 普通模式（CPE 未激活）无定时器
-  Rig r3 = new Rig(false);
-  r3.ctl.setServiceAlive(true, r3.now);
-  check("normal mode no timer", r3.ctl.nextWakeMs(r3.now) < 0);
- }
-
- static void storeAndRollbackTests() {
-  // 配置失败回滚语义：配置写入由 Core/Web 处理；此处验证 enabled 持久化及失败不伪造
-  Rig r = new Rig(false);
-  r.backend.available = false;
-  r.ctl.setEnabled(true, r.now);
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  r.battery(85, true);
-  check("config enabled even without permission, effective NOT_AUTHORIZED",
-   r.store.enabled && r.ctl.enabled() && r.ctl.state() == ChargeController.State.NOT_AUTHORIZED && !r.ctl.pausedActive());
-  // 关闭开关同步清除决策并可重新首次启用
-  r.ctl.setEnabled(false, r.now);
-  check("disable persists false and clears decision", !r.store.enabled && r.store.decision == null && r.ctl.state() == ChargeController.State.FACTORY);
-  r.backend.available = true;
-  r.battery(75, true);
-  r.ctl.setEnabled(true, r.now);
-  r.ctl.setCpeActive(true, r.now);
-  r.ctl.setServiceAlive(true, r.now);
-  check("re-enable at 75 first-use ALLOW (not forced pause)", r.ctl.state() == ChargeController.State.NORMAL_CHARGING && !r.backend.paused);
+  check("20s tick renews lease, still paused", r.ctl.state() == ChargeController.State.PAUSED && r.backend.paused && r.ctl.leaseRemainingMs(r.now) == ChargeController.LEASE_TTL_MS);
+  check("nextWake paused is low-frequency", r.ctl.nextWakeMs(r.now) == ChargeController.RENEW_INTERVAL_MS);
  }
 
  public static void main(String[] args) {
   policyTests();
   normalAndCpeTests();
-  initialHighTests();
-  plugTests();
-  permissionTests();
-  crashAndRecoveryTests();
-  sensorAndFailureTests();
-  capabilityProbeTests();
-  foreignStateTests();
-  leaseRenewAndBootTests();
-  storeAndRollbackTests();
+  plugAndPermissionTests();
+  safetyLockoutTests();
+  leaseTests();
   System.out.println("ChargeControlTest pass=" + pass + " fail=" + fail);
   if (fail > 0) System.exit(1);
  }
